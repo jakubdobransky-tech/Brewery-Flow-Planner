@@ -212,19 +212,19 @@ td,th {
 
     <label>
         Velikost varny (l)
-        <input id="brewerySize" type="number" value="500">
+        <input id="brewerySize" type="number" value="180">
     </label>
 
     <label>
         Várky týdně
-        <input id="batches" type="number" value="10">
+        <input id="batches" type="number" value="4">
     </label>
 
     <label>
         Podíl svrchně kvašených piv (Ale, IPA, Stout) %
-        <input id="aleRatio" type="number" min="0" max="100" value="30">
+        <input id="aleRatio" type="number" min="0" max="100" value="70">
     </label>
-    <div class="sub-label" id="lagerRatioLabel">Spodně kvašená (Ležáky): 70 %</div>
+    <div class="sub-label" id="lagerRatioLabel">Spodně kvašená (Ležáky): 30 %</div>
 
     <label>
         Účinnost varny %
@@ -243,17 +243,17 @@ td,th {
 
     <label>
         Fermentační tanky (CKT) - ks
-        <input id="fermenters" type="number" value="15">
+        <input id="fermenters" type="number" value="5">
     </label>
 
     <label>
         Ležácké tanky - ks
-        <input id="brightTanks" type="number" value="5">
+        <input id="brightTanks" type="number" value="4">
     </label>
 
     <label>
         Objem jednoho tanku (l)
-        <input id="tankVolume" type="number" value="1000">
+        <input id="tankVolume" type="number" value="200">
     </label>
 
     <label>
@@ -268,7 +268,7 @@ td,th {
 
     <label>
         Cold Crash (dny) - pouze svrchní piva (v CKT)
-        <input id="coldCrash" type="number" value="3">
+        <input id="coldCrash" type="number" value="2">
     </label>
 </div>
 
@@ -279,8 +279,8 @@ td,th {
     <h3>Dávkování (kg/hl)</h3>
     <div class="grid-2col">
         <label>Slad (kg/hl)<input id="maltDose" type="number" step="0.1" value="20"></label>
-        <label>Chmel (kg/hl)<input id="hopsDose" type="number" step="0.05" value="0.4"></label>
-        <label>Kvasnice (kg/hl)<input id="yeastDose" type="number" step="0.05" value="0.5"></label>
+        <label>Chmel (kg/hl)<input id="hopsDose" type="number" step="0.05" value="0.6"></label>
+        <label>Kvasnice (kg/hl)<input id="yeastDose" type="number" step="0.05" value="0.05"></label>
         <label>CO₂ (kg/hl)<input id="co2Dose" type="number" step="0.1" value="0.8"></label>
     </div>
 
@@ -288,7 +288,7 @@ td,th {
     <div class="grid-2col">
         <label>Slad (Kč/kg)<input id="maltPrice" type="number" value="25"></label>
         <label>Chmel (Kč/kg)<input id="hopsPrice" type="number" value="600"></label>
-        <label>Kvasnice (Kč/kg)<input id="yeastPrice" type="number" value="400"></label>
+        <label>Kvasnice (Kč/kg)<input id="yeastPrice" type="number" value="5000"></label>
         <label>CO₂ (Kč/kg)<input id="co2Price" type="number" value="40"></label>
     </div>
 </div>
@@ -297,7 +297,7 @@ td,th {
 <div class="card">
     <h2>Personál & Mzdy</h2>
 
-    <label>Počet zaměstnanců<input id="workers" type="number" value="4"></label>
+    <label>Počet zaměstnanců<input id="workers" type="number" value="1"></label>
     <label>Pracovní doba h/týden<input id="workHours" type="number" value="37.5"></label>
     <label>Směny<input id="shifts" type="number" value="1"></label>
     <label>Využitelnost %<input id="availability" type="number" value="95"></label>
@@ -310,13 +310,13 @@ td,th {
 
     <h3>Voda</h3>
     <label>Voda l/l piva<input id="waterRatio" type="number" value="7"></label>
-    <label>CIP cyklů / měsíc<input id="cipCycles" type="number" value="40"></label>
-    <label>Voda CIP litrů<input id="cipWater" type="number" value="350"></label>
+    <label>CIP cyklů / měsíc<input id="cipCycles" type="number" value="25"></label>
+    <label>Voda CIP litrů<input id="cipWater" type="number" value="50"></label>
 
     <h3>Elektřina a Glykol</h3>
     <label>Cena elektřiny Kč/kWh<input id="electricPrice" type="number" value="5"></label>
     <label>Příkon varny (kW)<input id="brewPower" type="number" value="18"></label>
-    <label>Doba varu h/měsíc<input id="brewHours" type="number" value="80"></label>
+    <label>Doba varu h/měsíc<input id="brewHours" type="number" value="25"></label>
     <label>Výkon chladicího agregátu (kW)<input id="coolerPower" type="number" value="20"></label>
     <div class="sub-label">Doporučeno: 18–25 kW pro vykrytí špičky zchlazování mladiny a kvašení v létě.</div>
 </div>
