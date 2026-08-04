@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Název tvé aplikace">
 <link rel="apple-touch-icon" href="icon.png">
-    
+
 <meta charset="UTF-8">
-<title>Brewery Flow Planner v4.7</title>
+<title>Brewery Flow Planner v4.8</title>
 
 <style>
 body {
@@ -31,7 +32,7 @@ h1 {
 
 .header-buttons {
     display: flex;
-    gap: 10px;
+    gap: 8px;
 }
 
 h2 {
@@ -80,13 +81,14 @@ label {
 }
 
 button {
-    padding:10px 18px;
+    padding:10px 14px;
     background:#8b5a00;
     color:white;
     border:0;
     border-radius:8px;
     cursor:pointer;
     font-weight: bold;
+    font-size: 13px;
     transition: background 0.2s;
 }
 
@@ -94,12 +96,20 @@ button:hover {
     background:#6d4600;
 }
 
+button.btn-default {
+    background:#2e7d32;
+}
+
+button.btn-default:hover {
+    background:#1b5e20;
+}
+
 button.btn-reset {
-    background:#777;
+    background:#666;
 }
 
 button.btn-reset:hover {
-    background:#555;
+    background:#444;
 }
 
 .toast {
@@ -180,16 +190,17 @@ td,th {
 
 <div class="header-container">
     <div>
-        <h1>🍺 Brewery Flow Planner v4.7</h1>
-        <p style="margin: 5px 0 0 0;">Energy & Economy Edition (Varianta A – Špičkový chladicí model)</p>
+        <h1>🍺 Brewery Flow Planner v4.8</h1>
+        <p style="margin: 5px 0 0 0;">Energy & Economy Edition (S vlastními výchozími hodnotami)</p>
     </div>
     <div class="header-buttons">
-        <button onclick="saveData()">💾 Uložit nastavení</button>
+        <button onclick="saveData()">💾 Uložit stav</button>
+        <button class="btn-default" onclick="saveAsDefault()">📌 Nastavit jako mé výchozí</button>
         <button class="btn-reset" onclick="resetData()">🔄 Obnovit výchozí</button>
     </div>
 </div>
 
-<div id="toast" class="toast">Nastavení bylo úspěšně uloženo do prohlížeče!</div>
+<div id="toast" class="toast"></div>
 
 <div class="container">
 
@@ -302,7 +313,7 @@ td,th {
     <label>CIP cyklů / měsíc<input id="cipCycles" type="number" value="40"></label>
     <label>Voda CIP litrů<input id="cipWater" type="number" value="350"></label>
 
-    <h3>Elektřina a Glykol (Varianta A)</h3>
+    <h3>Elektřina a Glykol</h3>
     <label>Cena elektřiny Kč/kWh<input id="electricPrice" type="number" value="5"></label>
     <label>Příkon varny (kW)<input id="brewPower" type="number" value="18"></label>
     <label>Doba varu h/měsíc<input id="brewHours" type="number" value="80"></label>
@@ -398,7 +409,8 @@ td,th {
 
 
 <script>
-const STORAGE_KEY = "brewery_planner_data_v4_7";
+const STORAGE_KEY = "brewery_planner_data_v4_8";
+const STORAGE_DEFAULT_KEY = "brewery_planner_defaults_v4_8";
 
 function v(id){
     return Number(document.getElementById(id).value);
@@ -406,6 +418,13 @@ function v(id){
 
 function money(x){
     return x.toFixed(0) + " Kč";
+}
+
+function showToast(msg){
+    let toast = document.getElementById("toast");
+    toast.innerHTML = msg;
+    toast.style.display = "block";
+    setTimeout(() => { toast.style.display = "none"; }, 2500);
 }
 
 function calculate(){
@@ -484,37 +503,30 @@ function calculate(){
     let laborCost = totalContractedHours * v("salary");
 
     /* =========================
-       CHLAZENÍ A GLYKOL (VARIANTA A - ŠPIČKOVÝ MODEL)
+       CHLAZENÍ A GLYKOL
     ========================= */
     let prodHl = productionAfterLoss / 100;
     let aleHl = aleProd / 100;
     let lagerHl = lagerProd / 100;
 
-    // 1. Špičkový výkon při dochlazování mladiny z 20 °C na 10 °C za 45 min
-    // Q = m * c * dT -> 500 litrů * 4.186 kJ/kg*K * 10 °C / 2700 s = cca 7.8 kW
     let wortKnockoutPeakKw = batches > 0 ? (batch * 4.186 * 10) / (0.75 * 3600) : 0;
-
-    // 2. Trvalé chlazení tanků (exotermní teplo kvašení + udržování teploty + letní ztráty)
     let activeTanks = fermNeed + matNeed;
-    let baseTankCoolingKw = activeTanks * 0.35 + 2.0; // 0.35 kW / tank + 2 kW rezerva na potrubí
+    let baseTankCoolingKw = activeTanks * 0.35 + 2.0;
 
-    // Celkový špičkový požadovaný výkon chladicího agregátu (kW)
     let peakCoolingDemandKw = wortKnockoutPeakKw + baseTankCoolingKw;
-
-    let coolerPower = v("coolerPower"); // Instalovaný výkon chladiče v kW
+    let coolerPower = v("coolerPower");
     let coolerLoad = coolerPower > 0 ? (peakCoolingDemandKw / coolerPower) * 100 : 0;
 
     setBar("coolerBar", coolerLoad);
     document.getElementById("coolerText").innerHTML = 
         `Špičková potřeba: ${peakCoolingDemandKw.toFixed(1)} kW | Instalováno: ${coolerPower} kW (${coolerLoad.toFixed(0)} % zátěž při knock-outu)`;
 
-    // 3. Celková měsíční spotřeba kWh (včetně 20% ztrát v létě)
     let wortCoolingKwh = prodHl * 3.8;
     let lagerCoolingKwh = lagerHl * 15.0;
     let aleCoolingKwh = aleHl * (4.0 + (coldCrashDays * 1.5));
 
     let baseEnergyKwh = wortCoolingKwh + lagerCoolingKwh + aleCoolingKwh;
-    let totalCoolingKwh = baseEnergyKwh * 1.20; // +20 % rozptylové ztráty a cirkulační čerpadla
+    let totalCoolingKwh = baseEnergyKwh * 1.20;
 
     let coolingCost = totalCoolingKwh * v("electricPrice");
 
@@ -598,42 +610,58 @@ function setBar(id, value){
 }
 
 /* =========================
-   UKLÁDÁNÍ A NAČÍTÁNÍ DAT
+   UKLÁDÁNÍ A VÝCHOZÍ HODNOTY
 ========================= */
-function saveData(){
+function getFormData(){
     let inputs = document.querySelectorAll("input, select");
     let data = {};
-    inputs.forEach(input => {
-        data[input.id] = input.value;
+    inputs.forEach(input => { data[input.id] = input.value; });
+    return data;
+}
+
+function applyFormData(data){
+    Object.keys(data).forEach(id => {
+        let el = document.getElementById(id);
+        if(el) el.value = data[id];
     });
+}
+
+function saveData(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(getFormData()));
+    showToast("💾 Běžný stav byl uložen!");
+}
+
+function saveAsDefault(){
+    let data = getFormData();
+    localStorage.setItem(STORAGE_DEFAULT_KEY, JSON.stringify(data));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    
-    let toast = document.getElementById("toast");
-    toast.style.display = "block";
-    setTimeout(() => { toast.style.display = "none"; }, 2500);
+    showToast("📌 Aktuální hodnoty byly nastaveny jako Vaše NOVÉ VÝCHOZÍ!");
 }
 
 function loadData(){
     let saved = localStorage.getItem(STORAGE_KEY);
+    let customDefaults = localStorage.getItem(STORAGE_DEFAULT_KEY);
+    
     if(saved){
-        try {
-            let data = JSON.parse(saved);
-            Object.keys(data).forEach(id => {
-                let el = document.getElementById(id);
-                if(el){
-                    el.value = data[id];
-                }
-            });
-        } catch(e) {
-            console.error("Chyba při načítání uložených dat:", e);
-        }
+        applyFormData(JSON.parse(saved));
+    } else if(customDefaults){
+        applyFormData(JSON.parse(customDefaults));
     }
 }
 
 function resetData(){
-    if(confirm("Opravdu chcete smazat uložená data a obnovit výchozí hodnoty?")){
-        localStorage.removeItem(STORAGE_KEY);
-        location.reload();
+    let customDefaults = localStorage.getItem(STORAGE_DEFAULT_KEY);
+    
+    if(confirm("Chcete obnovit výchozí hodnoty?")){
+        if(customDefaults){
+            applyFormData(JSON.parse(customDefaults));
+            saveData();
+            calculate();
+            showToast("🔄 Obnovena Vaše vlastní výchozí data!");
+        } else {
+            localStorage.removeItem(STORAGE_KEY);
+            location.reload();
+        }
     }
 }
 
@@ -642,7 +670,6 @@ document.querySelectorAll("input, select").forEach(x => {
     x.addEventListener("change", calculate);
 });
 
-// Načíst uložení při startu a spočítat
 loadData();
 calculate();
 
