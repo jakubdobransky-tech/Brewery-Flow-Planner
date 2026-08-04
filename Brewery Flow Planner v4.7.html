@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<title>Brewery Flow Planner v4.7</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background:#eef2f5;
+    color:#333;
+    margin:20px;
+}
+
+.header-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+h1 {
+    color:#704000;
+    margin: 0;
+}
+
+.header-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+h2 {
+    border-bottom:2px solid #ddd;
+    padding-bottom:5px;
+    margin-top: 0;
+}
+
+h3 {
+    margin-bottom: 5px;
+    color: #555;
+    font-size: 15px;
+}
+
+.container {
+    display:grid;
+    grid-template-columns:380px 1fr;
+    gap:20px;
+}
+
+.card {
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    margin-bottom:20px;
+    box-shadow:0 2px 8px rgba(0,0,0,.15);
+}
+
+input, select {
+    width:100%;
+    padding:8px;
+    margin-top:5px;
+    box-sizing: border-box;
+}
+
+label {
+    display:block;
+    margin-top:12px;
+    font-size: 14px;
+}
+
+.sub-label {
+    font-size: 12px;
+    color: #666;
+    margin-top: 2px;
+}
+
+button {
+    padding:10px 18px;
+    background:#8b5a00;
+    color:white;
+    border:0;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight: bold;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background:#6d4600;
+}
+
+button.btn-reset {
+    background:#777;
+}
+
+button.btn-reset:hover {
+    background:#555;
+}
+
+.toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #2e7d32;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    display: none;
+    z-index: 1000;
+}
+
+.grid {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+}
+
+.grid-2col {
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.metric {
+    text-align:center;
+}
+
+.value {
+    font-size:26px;
+    font-weight:bold;
+    color:#8b5a00;
+}
+
+.value-small {
+    font-size:16px;
+    font-weight:bold;
+    color:#8b5a00;
+    margin-top: 5px;
+}
+
+.bar {
+    height:25px;
+    background:#ddd;
+    border-radius:15px;
+    overflow:hidden;
+}
+
+.fill {
+    height:100%;
+    width:0%;
+    background:#c88700;
+    transition: width 0.3s, background 0.3s;
+}
+
+.small {
+    font-size:14px;
+    color:#666;
+}
+
+table {
+    width:100%;
+    border-collapse:collapse;
+}
+
+td,th {
+    border-bottom:1px solid #ddd;
+    padding:8px;
+    text-align: left;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header-container">
+    <div>
+        <h1>🍺 Brewery Flow Planner v4.7</h1>
+        <p style="margin: 5px 0 0 0;">Energy & Economy Edition (Varianta A – Špičkový chladicí model)</p>
+    </div>
+    <div class="header-buttons">
+        <button onclick="saveData()">💾 Uložit nastavení</button>
+        <button class="btn-reset" onclick="resetData()">🔄 Obnovit výchozí</button>
+    </div>
+</div>
+
+<div id="toast" class="toast">Nastavení bylo úspěšně uloženo do prohlížeče!</div>
+
+<div class="container">
+
+<div>
+
+<!-- VÝROBA -->
+<div class="card">
+    <h2>Výroba & Sortiment</h2>
+
+    <label>
+        Velikost varny (l)
+        <input id="brewerySize" type="number" value="500">
+    </label>
+
+    <label>
+        Várky týdně
+        <input id="batches" type="number" value="10">
+    </label>
+
+    <label>
+        Podíl svrchně kvašených piv (Ale, IPA, Stout) %
+        <input id="aleRatio" type="number" min="0" max="100" value="30">
+    </label>
+    <div class="sub-label" id="lagerRatioLabel">Spodně kvašená (Ležáky): 70 %</div>
+
+    <label>
+        Účinnost varny %
+        <input id="efficiency" type="number" value="85">
+    </label>
+
+    <label>
+        Výrobní ztráty %
+        <input id="loss" type="number" value="8">
+    </label>
+</div>
+
+<!-- TANKY A KVAŠENÍ -->
+<div class="card">
+    <h2>Tanky & Režim Kvašení</h2>
+
+    <label>
+        Fermentační tanky (CKT) - ks
+        <input id="fermenters" type="number" value="15">
+    </label>
+
+    <label>
+        Ležácké tanky - ks
+        <input id="brightTanks" type="number" value="5">
+    </label>
+
+    <label>
+        Objem jednoho tanku (l)
+        <input id="tankVolume" type="number" value="1000">
+    </label>
+
+    <label>
+        Hlavní fermentace (dny)
+        <input id="fermentation" type="number" value="7">
+    </label>
+
+    <label>
+        Doba ležení (dny) - pouze ležáky
+        <input id="maturation" type="number" value="14">
+    </label>
+
+    <label>
+        Cold Crash (dny) - pouze svrchní piva (v CKT)
+        <input id="coldCrash" type="number" value="3">
+    </label>
+</div>
+
+<!-- SUROVINY -->
+<div class="card">
+    <h2>Suroviny (Dávkování & Ceny)</h2>
+    
+    <h3>Dávkování (kg/hl)</h3>
+    <div class="grid-2col">
+        <label>Slad (kg/hl)<input id="maltDose" type="number" step="0.1" value="20"></label>
+        <label>Chmel (kg/hl)<input id="hopsDose" type="number" step="0.05" value="0.4"></label>
+        <label>Kvasnice (kg/hl)<input id="yeastDose" type="number" step="0.05" value="0.5"></label>
+        <label>CO₂ (kg/hl)<input id="co2Dose" type="number" step="0.1" value="0.8"></label>
+    </div>
+
+    <h3>Ceny surovin (Kč/kg)</h3>
+    <div class="grid-2col">
+        <label>Slad (Kč/kg)<input id="maltPrice" type="number" value="25"></label>
+        <label>Chmel (Kč/kg)<input id="hopsPrice" type="number" value="600"></label>
+        <label>Kvasnice (Kč/kg)<input id="yeastPrice" type="number" value="400"></label>
+        <label>CO₂ (Kč/kg)<input id="co2Price" type="number" value="40"></label>
+    </div>
+</div>
+
+<!-- PERSONÁL -->
+<div class="card">
+    <h2>Personál & Mzdy</h2>
+
+    <label>Počet zaměstnanců<input id="workers" type="number" value="4"></label>
+    <label>Pracovní doba h/týden<input id="workHours" type="number" value="37.5"></label>
+    <label>Směny<input id="shifts" type="number" value="1"></label>
+    <label>Využitelnost %<input id="availability" type="number" value="95"></label>
+    <label>Hodinová sazba Kč/h<input id="salary" type="number" value="350"></label>
+</div>
+
+<!-- MÉDIA A CHLAZENÍ -->
+<div class="card">
+    <h2>Média & Glykolové Chlazení</h2>
+
+    <h3>Voda</h3>
+    <label>Voda l/l piva<input id="waterRatio" type="number" value="7"></label>
+    <label>CIP cyklů / měsíc<input id="cipCycles" type="number" value="40"></label>
+    <label>Voda CIP litrů<input id="cipWater" type="number" value="350"></label>
+
+    <h3>Elektřina a Glykol (Varianta A)</h3>
+    <label>Cena elektřiny Kč/kWh<input id="electricPrice" type="number" value="5"></label>
+    <label>Příkon varny (kW)<input id="brewPower" type="number" value="18"></label>
+    <label>Doba varu h/měsíc<input id="brewHours" type="number" value="80"></label>
+    <label>Výkon chladicího agregátu (kW)<input id="coolerPower" type="number" value="20"></label>
+    <div class="sub-label">Doporučeno: 18–25 kW pro vykrytí špičky zchlazování mladiny a kvašení v létě.</div>
+</div>
+
+</div>
+
+
+<div>
+
+<div class="grid">
+    <div class="card metric">
+        Produkce / měsíc
+        <div class="value" id="production">-</div>
+    </div>
+
+    <div class="card metric">
+        Náklad / litr
+        <div class="value" id="cost">-</div>
+    </div>
+
+    <div class="card metric">
+        Potřeba tanků
+        <div class="value-small" id="tankResult">-</div>
+    </div>
+</div>
+
+
+<div class="card">
+    <h2>Kapacita výroby & Úzká hrdla</h2>
+
+    <p>Varna</p>
+    <div class="bar"><div class="fill" id="brewBar"></div></div>
+    <p id="brewText"></p>
+
+    <p>Tanky (CKT & Ležácké)</p>
+    <div class="bar"><div class="fill" id="tankBar"></div></div>
+    <p id="tankText"></p>
+
+    <p>Chladicí agregát (Zátěž při špičce chlazení mladiny + tanků)</p>
+    <div class="bar"><div class="fill" id="coolerBar"></div></div>
+    <p id="coolerText"></p>
+
+    <p>Personál</p>
+    <div class="bar"><div class="fill" id="workerBar"></div></div>
+    <p id="workerText"></p>
+</div>
+
+
+<div class="card">
+    <h2>Média a Spotřeba Chlazení</h2>
+    <table>
+        <tr>
+            <th>Množství</th>
+            <th>Detail spotřeby</th>
+            <th>Náklad</th>
+        </tr>
+        <tr>
+            <td><b>Voda</b></td>
+            <td id="waterResult"></td>
+            <td id="waterCost"></td>
+        </tr>
+        <tr>
+            <td><b>Elektřina celkem</b></td>
+            <td id="electricResult"></td>
+            <td id="electricCost"></td>
+        </tr>
+        <tr>
+            <td><b>Chlazení (Glykol)</b></td>
+            <td id="coolerResult"></td>
+            <td id="coolerCostDetail"></td>
+        </tr>
+    </table>
+</div>
+
+
+<div class="card">
+    <h2>Ekonomika & Rozpad nákladů</h2>
+    <p id="economy"></p>
+</div>
+
+
+<div class="card">
+    <h2>Analýza & Doporučení</h2>
+    <p id="recommendation"></p>
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+const STORAGE_KEY = "brewery_planner_data_v4_7";
+
+function v(id){
+    return Number(document.getElementById(id).value);
+}
+
+function money(x){
+    return x.toFixed(0) + " Kč";
+}
+
+function calculate(){
+
+    /* =========================
+       VÝROBA A SORTIMENT
+    ========================= */
+    let batch = v("brewerySize");
+    let batches = v("batches");
+    let weekly = batch * batches;
+    let monthly = weekly * 4.33;
+
+    let productionAfterLoss = monthly * (1 - v("loss") / 100);
+    document.getElementById("production").innerHTML = productionAfterLoss.toFixed(0) + " l";
+
+    let aleRatio = Math.min(100, Math.max(0, v("aleRatio")));
+    let lagerRatio = 100 - aleRatio;
+    document.getElementById("lagerRatioLabel").innerText = `Spodně kvašená (Ležáky): ${lagerRatio.toFixed(0)} %`;
+
+    let aleProd = productionAfterLoss * (aleRatio / 100);
+    let lagerProd = productionAfterLoss * (lagerRatio / 100);
+
+    /* =========================
+       TANKY & DOKONČOVÁNÍ
+    ========================= */
+    let tankVolume = v("tankVolume");
+    let fermDays = v("fermentation");
+    let matDays = v("maturation");
+    let coldCrashDays = v("coldCrash");
+
+    let aleCktDays = fermDays + coldCrashDays;
+    let aleFermNeed = (aleProd * (aleCktDays / 30)) / tankVolume;
+    let lagerFermNeed = (lagerProd * (fermDays / 30)) / tankVolume;
+
+    let fermNeed = Math.ceil(aleFermNeed + lagerFermNeed);
+    let matNeed = Math.ceil((lagerProd * (matDays / 30)) / tankVolume);
+
+    document.getElementById("tankResult").innerHTML = `Ferm (CKT): ${fermNeed} ks<br>Ležácké: ${matNeed} ks`;
+
+    let availFerm = v("fermenters");
+    let availMat = v("brightTanks");
+
+    let fermLoad = availFerm > 0 ? (fermNeed / availFerm) * 100 : 0;
+    let matLoad = availMat > 0 ? (matNeed / availMat) * 100 : 0;
+
+    let overallTankLoad = Math.max(fermLoad, matLoad);
+    setBar("tankBar", overallTankLoad);
+
+    document.getElementById("tankText").innerHTML = 
+        `CKT (Ferm+Crash): ${fermLoad.toFixed(0)} % (${fermNeed}/${availFerm} ks) | Ležácké: ${matLoad.toFixed(0)} % (${matNeed}/${availMat} ks)`;
+
+    /* =========================
+       VARNA
+    ========================= */
+    let brewCapacity = (batches / 15) * 100;
+    setBar("brewBar", brewCapacity);
+    document.getElementById("brewText").innerHTML = brewCapacity.toFixed(0) + " % využití";
+
+    /* =========================
+       PERSONÁL A MZDY
+    ========================= */
+    let weeklyBrewingHours = batches > 0 ? 11 + (batches - 1) * 5 : 0;
+    let monthlyBrewingHours = weeklyBrewingHours * 4.33;
+    let monthlyPackagingHours = (productionAfterLoss / 1000) * 3;
+    let requiredMonthlyHours = monthlyBrewingHours + monthlyPackagingHours;
+
+    let totalContractedHours = v("workers") * v("workHours") * 4.33;
+    let availableMonthlyHours = totalContractedHours * v("shifts") * (v("availability") / 100);
+    
+    let workerLoad = availableMonthlyHours > 0 ? (requiredMonthlyHours / availableMonthlyHours) * 100 : 0;
+
+    setBar("workerBar", workerLoad);
+    document.getElementById("workerText").innerHTML = 
+        `${workerLoad.toFixed(0)} % využití (potřeba ${requiredMonthlyHours.toFixed(0)} h / kapacity ${availableMonthlyHours.toFixed(0)} h)`;
+
+    let laborCost = totalContractedHours * v("salary");
+
+    /* =========================
+       CHLAZENÍ A GLYKOL (VARIANTA A - ŠPIČKOVÝ MODEL)
+    ========================= */
+    let prodHl = productionAfterLoss / 100;
+    let aleHl = aleProd / 100;
+    let lagerHl = lagerProd / 100;
+
+    // 1. Špičkový výkon při dochlazování mladiny z 20 °C na 10 °C za 45 min
+    // Q = m * c * dT -> 500 litrů * 4.186 kJ/kg*K * 10 °C / 2700 s = cca 7.8 kW
+    let wortKnockoutPeakKw = batches > 0 ? (batch * 4.186 * 10) / (0.75 * 3600) : 0;
+
+    // 2. Trvalé chlazení tanků (exotermní teplo kvašení + udržování teploty + letní ztráty)
+    let activeTanks = fermNeed + matNeed;
+    let baseTankCoolingKw = activeTanks * 0.35 + 2.0; // 0.35 kW / tank + 2 kW rezerva na potrubí
+
+    // Celkový špičkový požadovaný výkon chladicího agregátu (kW)
+    let peakCoolingDemandKw = wortKnockoutPeakKw + baseTankCoolingKw;
+
+    let coolerPower = v("coolerPower"); // Instalovaný výkon chladiče v kW
+    let coolerLoad = coolerPower > 0 ? (peakCoolingDemandKw / coolerPower) * 100 : 0;
+
+    setBar("coolerBar", coolerLoad);
+    document.getElementById("coolerText").innerHTML = 
+        `Špičková potřeba: ${peakCoolingDemandKw.toFixed(1)} kW | Instalováno: ${coolerPower} kW (${coolerLoad.toFixed(0)} % zátěž při knock-outu)`;
+
+    // 3. Celková měsíční spotřeba kWh (včetně 20% ztrát v létě)
+    let wortCoolingKwh = prodHl * 3.8;
+    let lagerCoolingKwh = lagerHl * 15.0;
+    let aleCoolingKwh = aleHl * (4.0 + (coldCrashDays * 1.5));
+
+    let baseEnergyKwh = wortCoolingKwh + lagerCoolingKwh + aleCoolingKwh;
+    let totalCoolingKwh = baseEnergyKwh * 1.20; // +20 % rozptylové ztráty a cirkulační čerpadla
+
+    let coolingCost = totalCoolingKwh * v("electricPrice");
+
+    /* =========================
+       VODA & ELEKTŘINA
+    ========================= */
+    let water = (productionAfterLoss * v("waterRatio") / 1000) + (v("cipCycles") * v("cipWater") / 1000);
+    let waterCost = water * 80;
+
+    document.getElementById("waterResult").innerHTML = water.toFixed(1) + " m³";
+    document.getElementById("waterCost").innerHTML = money(waterCost);
+
+    let brewEnergy = v("brewPower") * v("brewHours");
+    let pumpPackingEnergy = 500;
+    let electricity = brewEnergy + totalCoolingKwh + pumpPackingEnergy;
+    let electricityCost = electricity * v("electricPrice");
+
+    document.getElementById("electricResult").innerHTML = electricity.toFixed(0) + " kWh";
+    document.getElementById("electricCost").innerHTML = money(electricityCost);
+
+    document.getElementById("coolerResult").innerHTML = `${totalCoolingKwh.toFixed(0)} kWh`;
+    document.getElementById("coolerCostDetail").innerHTML = money(coolingCost);
+
+    /* =========================
+       SUROVINY
+    ========================= */
+    let maltKg = prodHl * v("maltDose");
+    let maltCost = maltKg * v("maltPrice");
+
+    let hopsKg = prodHl * v("hopsDose");
+    let hopsCost = hopsKg * v("hopsPrice");
+
+    let yeastKg = prodHl * v("yeastDose");
+    let yeastCost = yeastKg * v("yeastPrice");
+
+    let co2Kg = prodHl * v("co2Dose");
+    let co2Cost = co2Kg * v("co2Price");
+
+    /* =========================
+       EKONOMIKA
+    ========================= */
+    let totalCost = maltCost + hopsCost + yeastCost + co2Cost + waterCost + electricityCost + laborCost;
+    let costPerLiter = totalCost / productionAfterLoss;
+
+    document.getElementById("cost").innerHTML = costPerLiter.toFixed(2) + " Kč/l";
+
+    document.getElementById("economy").innerHTML = `
+    Slad (${maltKg.toFixed(0)} kg): ${money(maltCost)}<br>
+    Chmel (${hopsKg.toFixed(1)} kg): ${money(hopsCost)}<br>
+    Kvasnice (${yeastKg.toFixed(1)} kg): ${money(yeastCost)}<br>
+    CO₂ (${co2Kg.toFixed(0)} kg): ${money(co2Cost)}<br>
+    Voda: ${money(waterCost)}<br>
+    Elektřina (Varna + Provoz): ${money((brewEnergy + pumpPackingEnergy) * v("electricPrice"))}<br>
+    Chlazení (Glykol agregát): ${money(coolingCost)}<br>
+    Práce týmu (${v("workers")} zam. / ${totalContractedHours.toFixed(0)} h fondu): ${money(laborCost)}<br><br>
+    <b>Celkové měsíční náklady: ${money(totalCost)}</b><br>
+    <b>Náklad na 1 litr piva: ${costPerLiter.toFixed(2)} Kč/l</b>
+    `;
+
+    /* =========================
+       DOPORUČENÍ & ANALÝZA
+    ========================= */
+    let text = "";
+    if (fermLoad > 90) text += "⚠ CKT tanky jsou na hranici kapacity (zohledněna fermentace i Cold Crash).<br>";
+    if (matLoad > 90 && lagerRatio > 0) text += "⚠ Ležácké tanky jsou úzké místo pro plánovaný objem ležáků.<br>";
+    if (coolerLoad > 100) text += "⚠ Chladicí agregát nestačí kryt špičkový odběr při stočení mladiny a kvašení! Zvýšte kW chladiče.<br>";
+    if (workerLoad > 100) text += "⚠ Personál nestačí na plánovaný objem prací (přetížení nad 100 %). Je potřeba navýšit úvazky nebo zaměstnance.<br>";
+    if (text === "") text = "✓ Kapacita tanků, špičkového chlazení i personálu je v normě a dostatečně dimenzovaná.";
+
+    document.getElementById("recommendation").innerHTML = text;
+}
+
+function setBar(id, value){
+    let el = document.getElementById(id);
+    if(value > 100) value = 100;
+    el.style.width = value + "%";
+
+    if(value < 80) el.style.background = "#4caf50";
+    else if(value < 100) el.style.background = "#ff9800";
+    else el.style.background = "#f44336";
+}
+
+/* =========================
+   UKLÁDÁNÍ A NAČÍTÁNÍ DAT
+========================= */
+function saveData(){
+    let inputs = document.querySelectorAll("input, select");
+    let data = {};
+    inputs.forEach(input => {
+        data[input.id] = input.value;
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    
+    let toast = document.getElementById("toast");
+    toast.style.display = "block";
+    setTimeout(() => { toast.style.display = "none"; }, 2500);
+}
+
+function loadData(){
+    let saved = localStorage.getItem(STORAGE_KEY);
+    if(saved){
+        try {
+            let data = JSON.parse(saved);
+            Object.keys(data).forEach(id => {
+                let el = document.getElementById(id);
+                if(el){
+                    el.value = data[id];
+                }
+            });
+        } catch(e) {
+            console.error("Chyba při načítání uložených dat:", e);
+        }
+    }
+}
+
+function resetData(){
+    if(confirm("Opravdu chcete smazat uložená data a obnovit výchozí hodnoty?")){
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+    }
+}
+
+document.querySelectorAll("input, select").forEach(x => {
+    x.addEventListener("input", calculate);
+    x.addEventListener("change", calculate);
+});
+
+// Načíst uložení při startu a spočítat
+loadData();
+calculate();
+
+</script>
+</body>
+</html>
