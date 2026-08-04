@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="UTF-8">
-<title>Brewery Flow Planner v4.9</title>
+<title>Brewery Flow Planner v5.1</title>
 
 <style>
 body {
@@ -193,8 +193,8 @@ td,th {
 
 <div class="header-container">
     <div>
-        <h1>🍺 Brewery Flow Planner v4.9</h1>
-        <p style="margin: 5px 0 0 0;">Energy, Economy & Packaging Edition</p>
+        <h1>🍺 Brewery Flow Planner v5.1</h1>
+        <p style="margin: 5px 0 0 0;">Packaging CO₂ & Process Edition</p>
     </div>
     <div class="header-buttons">
         <button onclick="saveData()">💾 Uložit stav</button>
@@ -275,7 +275,7 @@ td,th {
     </label>
 </div>
 
-<!-- OBALY A PLNĚNÍ -->
+<!-- OBALY A ROZLOŽENÍ -->
 <div class="card">
     <h2>Obaly & Plnění</h2>
     
@@ -295,21 +295,41 @@ td,th {
         <label>KEG 30 l (Kč)<input id="keg30Price" type="number" value="1400"></label>
         <label>KEG 50 l (Kč)<input id="keg50Price" type="number" value="1500"></label>
     </div>
+
+    <h3>Spotřeba CO₂ při plnění</h3>
+    <div class="grid-2col">
+        <label>PET plnění (g CO₂ / l)<input id="petCo2Dose" type="number" step="0.5" value="5.0"></label>
+        <label>KEG plnění (g CO₂ / l)<input id="kegCo2Dose" type="number" step="0.5" value="8.0"></label>
+    </div>
+    <div class="sub-label">Spotřeba na předfuk, tlakování a protitlak při plnění (výchozí: PET ~5g/l, KEG ~8g/l).</div>
+
+    <h3>Technologie plnění & CAPEX</h3>
+    <label>Počet plnicích hlaviček PET (iTap)
+        <input id="petHeads" type="number" value="2">
+    </label>
+
+    <label>Investice do PET stáčecí linky (Kč)
+        <input id="petTechCapex" type="number" value="15000">
+    </label>
+
+    <label>Investice do Myčky & Plničky KEGů (Kč)
+        <input id="kegTechCapex" type="number" value="140000">
+    </label>
 </div>
 
 <!-- SUROVINY -->
 <div class="card">
-    <h2>Suroviny (Dávkování & Ceny)</h2>
+    <h2>Suroviny & Výrobní CO₂</h2>
     
-    <h3>Dávkování (kg/hl)</h3>
+    <h3>Dávkování ve výrobě (kg/hl)</h3>
     <div class="grid-2col">
         <label>Slad (kg/hl)<input id="maltDose" type="number" step="0.1" value="20"></label>
         <label>Chmel (kg/hl)<input id="hopsDose" type="number" step="0.05" value="0.6"></label>
         <label>Kvasnice (kg/hl)<input id="yeastDose" type="number" step="0.005" value="0.05"></label>
-        <label>CO₂ (kg/hl)<input id="co2Dose" type="number" step="0.1" value="0.8"></label>
+        <label>CO₂ výroba/sycení (kg/hl)<input id="co2Dose" type="number" step="0.1" value="0.8"></label>
     </div>
 
-    <h3>Ceny surovin (Kč/kg)</h3>
+    <h3>Ceny surovin a CO₂ (Kč/kg)</h3>
     <div class="grid-2col">
         <label>Slad (Kč/kg)<input id="maltPrice" type="number" value="25"></label>
         <label>Chmel (Kč/kg)<input id="hopsPrice" type="number" value="600"></label>
@@ -343,7 +363,6 @@ td,th {
     <label>Příkon varny (kW)<input id="brewPower" type="number" value="18"></label>
     <label>Doba varu h/měsíc<input id="brewHours" type="number" value="25"></label>
     <label>Výkon chladicího agregátu (kW)<input id="coolerPower" type="number" value="20"></label>
-    <div class="sub-label">Doporučeno: 18–25 kW pro vykrytí špičky zchlazování mladiny a kvašení v létě.</div>
 </div>
 
 </div>
@@ -384,51 +403,52 @@ td,th {
     <div class="bar"><div class="fill" id="coolerBar"></div></div>
     <p id="coolerText"></p>
 
-    <p>Personál</p>
+    <p>Personál (Vaření + Stáčení obalů + Sanitace)</p>
     <div class="bar"><div class="fill" id="workerBar"></div></div>
     <p id="workerText"></p>
 </div>
 
 
 <div class="card">
-    <h2>Potřeba obalového materiálu / měsíc</h2>
+    <h2>Potřeba obalového materiálu & Čas plnění / měsíc</h2>
     <table>
         <tr>
             <th>Obal</th>
             <th>Podíl</th>
-            <th>Objem piva</th>
-            <th>Potřebné množství</th>
-            <th>Měsíční náklad</th>
+            <th>Množství</th>
+            <th>Čas plnění</th>
+            <th>Náklad obalů</th>
         </tr>
         <tr>
             <td><b>PET 1,0 l</b></td>
             <td id="pet1ShareTd"></td>
-            <td id="pet1VolTd"></td>
             <td id="pet1PcsTd"></td>
+            <td id="pet1TimeTd"></td>
             <td id="pet1CostTd"></td>
         </tr>
         <tr>
             <td><b>PET 1,5 l</b></td>
             <td id="pet15ShareTd"></td>
-            <td id="pet15VolTd"></td>
             <td id="pet15PcsTd"></td>
+            <td id="pet15TimeTd"></td>
             <td id="pet15CostTd"></td>
         </tr>
         <tr>
             <td><b>KEG 30 l</b> <span class="tag-capex">Vratný</span></td>
             <td id="keg30ShareTd"></td>
-            <td id="keg30VolTd"></td>
             <td id="keg30PcsTd"></td>
+            <td id="keg30TimeTd"></td>
             <td id="keg30CostTd"></td>
         </tr>
         <tr>
             <td><b>KEG 50 l</b> <span class="tag-capex">Vratný</span></td>
             <td id="keg50ShareTd"></td>
-            <td id="keg50VolTd"></td>
             <td id="keg50PcsTd"></td>
+            <td id="keg50TimeTd"></td>
             <td id="keg50CostTd"></td>
         </tr>
     </table>
+    <div style="margin-top:10px; font-size:13px; color:#555;" id="packagingTimeSummary"></div>
 </div>
 
 
@@ -476,8 +496,8 @@ td,th {
 
 
 <script>
-const STORAGE_KEY = "brewery_planner_data_v4_9";
-const STORAGE_DEFAULT_KEY = "brewery_planner_defaults_v4_9";
+const STORAGE_KEY = "brewery_planner_data_v5_1";
+const STORAGE_DEFAULT_KEY = "brewery_planner_defaults_v5_1";
 
 function v(id){
     return Number(document.getElementById(id).value);
@@ -551,7 +571,7 @@ function calculate(){
     document.getElementById("brewText").innerHTML = brewCapacity.toFixed(0) + " % využití";
 
     /* =========================
-       OBALY A PLNĚNÍ
+       OBALY, ČAS PLNĚNÍ A CO2 OBALY
     ========================= */
     let pet1Share = v("pet1Share");
     let pet15Share = v("pet15Share");
@@ -573,46 +593,70 @@ function calculate(){
     let keg30Vol = productionAfterLoss * (keg30Share / 100);
     let keg50Vol = productionAfterLoss * (keg50Share / 100);
 
+    let totalPetVol = pet1Vol + pet15Vol;
+    let totalKegVol = keg30Vol + keg50Vol;
+
     let pet1Pcs = Math.ceil(pet1Vol / 1.0);
     let pet15Pcs = Math.ceil(pet15Vol / 1.5);
     let keg30Pcs = Math.ceil(keg30Vol / 30.0);
     let keg50Pcs = Math.ceil(keg50Vol / 50.0);
 
+    // Čas plnění
+    let petHeads = Math.max(1, v("petHeads"));
+    let petSpeedLiterPerHour = petHeads * 60;
+
+    let pet1Hours = pet1Vol / petSpeedLiterPerHour;
+    let pet15Hours = pet15Vol / petSpeedLiterPerHour;
+    let keg30Hours = keg30Pcs * 0.1;
+    let keg50Hours = keg50Pcs * 0.1;
+
+    let totalPackagingHours = pet1Hours + pet15Hours + keg30Hours + keg50Hours;
+
+    // Spotřeba CO2 v obalovém hospodářství
+    let petCo2Kg = (totalPetVol * v("petCo2Dose")) / 1000;
+    let kegCo2Kg = (totalKegVol * v("kegCo2Dose")) / 1000;
+    let packagingCo2Kg = petCo2Kg + kegCo2Kg;
+
     let pet1Cost = pet1Pcs * v("pet1Price");
     let pet15Cost = pet15Pcs * v("pet15Price");
-    let monthlyOpexPackaging = pet1Cost + pet15Cost; // Pouze spotřební obaly do měsíčních OPEX
+    let monthlyOpexPackaging = pet1Cost + pet15Cost;
 
+    // CAPEX
     let keg30Investment = keg30Pcs * v("keg30Price");
     let keg50Investment = keg50Pcs * v("keg50Price");
-    let totalKegCapex = keg30Investment + keg50Investment; // Jednorázová investice do vratných obalů
+    let totalKegCapex = keg30Investment + keg50Investment;
+    let packagingTechCapex = v("petTechCapex") + v("kegTechCapex");
+    let totalPackagingCapex = totalKegCapex + packagingTechCapex;
 
-    document.getElementById("pet1ShareTd").innerText = pet1Share + " %";
-    document.getElementById("pet1VolTd").innerText = pet1Vol.toFixed(0) + " l";
+    document.getElementById("pet1ShareTd").innerText = pet1Share + " % (" + pet1Vol.toFixed(0) + " l)";
     document.getElementById("pet1PcsTd").innerText = pet1Pcs + " ks";
+    document.getElementById("pet1TimeTd").innerText = pet1Hours.toFixed(1) + " h";
     document.getElementById("pet1CostTd").innerText = money(pet1Cost);
 
-    document.getElementById("pet15ShareTd").innerText = pet15Share + " %";
-    document.getElementById("pet15VolTd").innerText = pet15Vol.toFixed(0) + " l";
+    document.getElementById("pet15ShareTd").innerText = pet15Share + " % (" + pet15Vol.toFixed(0) + " l)";
     document.getElementById("pet15PcsTd").innerText = pet15Pcs + " ks";
+    document.getElementById("pet15TimeTd").innerText = pet15Hours.toFixed(1) + " h";
     document.getElementById("pet15CostTd").innerText = money(pet15Cost);
 
-    document.getElementById("keg30ShareTd").innerText = keg30Share + " %";
-    document.getElementById("keg30VolTd").innerText = keg30Vol.toFixed(0) + " l";
+    document.getElementById("keg30ShareTd").innerText = keg30Share + " % (" + keg30Vol.toFixed(0) + " l)";
     document.getElementById("keg30PcsTd").innerText = keg30Pcs + " ks";
-    document.getElementById("keg30CostTd").innerText = money(keg30Investment) + " (investice)";
+    document.getElementById("keg30TimeTd").innerText = keg30Hours.toFixed(1) + " h";
+    document.getElementById("keg30CostTd").innerText = money(keg30Investment) + " (keg)";
 
-    document.getElementById("keg50ShareTd").innerText = keg50Share + " %";
-    document.getElementById("keg50VolTd").innerText = keg50Vol.toFixed(0) + " l";
+    document.getElementById("keg50ShareTd").innerText = keg50Share + " % (" + keg50Vol.toFixed(0) + " l)";
     document.getElementById("keg50PcsTd").innerText = keg50Pcs + " ks";
-    document.getElementById("keg50CostTd").innerText = money(keg50Investment) + " (investice)";
+    document.getElementById("keg50TimeTd").innerText = keg50Hours.toFixed(1) + " h";
+    document.getElementById("keg50CostTd").innerText = money(keg50Investment) + " (keg)";
+
+    document.getElementById("packagingTimeSummary").innerHTML = 
+        `⏱ Měsíční čas plnění: <b>${totalPackagingHours.toFixed(1)} hodin</b> | 💨 Spotřeba CO₂ při plnění: <b>${packagingCo2Kg.toFixed(1)} kg</b> (PET: ${petCo2Kg.toFixed(1)} kg, KEG: ${kegCo2Kg.toFixed(1)} kg).`;
 
     /* =========================
        PERSONÁL A MZDY
     ========================= */
     let weeklyBrewingHours = batches > 0 ? 11 + (batches - 1) * 5 : 0;
     let monthlyBrewingHours = weeklyBrewingHours * 4.33;
-    let monthlyPackagingHours = (productionAfterLoss / 1000) * 3;
-    let requiredMonthlyHours = monthlyBrewingHours + monthlyPackagingHours;
+    let requiredMonthlyHours = monthlyBrewingHours + totalPackagingHours;
 
     let totalContractedHours = v("workers") * v("workHours") * 4.33;
     let availableMonthlyHours = totalContractedHours * v("shifts") * (v("availability") / 100);
@@ -674,7 +718,7 @@ function calculate(){
     document.getElementById("coolerCostDetail").innerHTML = money(coolingCost);
 
     /* =========================
-       SUROVINY
+       SUROVINY A CELKOVÉ CO2
     ========================= */
     let maltKg = prodHl * v("maltDose");
     let maltCost = maltKg * v("maltPrice");
@@ -685,13 +729,14 @@ function calculate(){
     let yeastKg = prodHl * v("yeastDose");
     let yeastCost = yeastKg * v("yeastPrice");
 
-    let co2Kg = prodHl * v("co2Dose");
-    let co2Cost = co2Kg * v("co2Price");
+    let brewCo2Kg = prodHl * v("co2Dose");
+    let totalCo2Kg = brewCo2Kg + packagingCo2Kg;
+    let totalCo2Cost = totalCo2Kg * v("co2Price");
 
     /* =========================
        EKONOMIKA
     ========================= */
-    let totalMonthlyCost = maltCost + hopsCost + yeastCost + co2Cost + waterCost + electricityCost + laborCost + monthlyOpexPackaging;
+    let totalMonthlyCost = maltCost + hopsCost + yeastCost + totalCo2Cost + waterCost + electricityCost + laborCost + monthlyOpexPackaging;
     let costPerLiter = totalMonthlyCost / productionAfterLoss;
 
     document.getElementById("cost").innerHTML = costPerLiter.toFixed(2) + " Kč/l";
@@ -700,7 +745,7 @@ function calculate(){
     Slad (${maltKg.toFixed(0)} kg): ${money(maltCost)}<br>
     Chmel (${hopsKg.toFixed(1)} kg): ${money(hopsCost)}<br>
     Kvasnice (${yeastKg.toFixed(2)} kg): ${money(yeastCost)}<br>
-    CO₂ (${co2Kg.toFixed(0)} kg): ${money(co2Cost)}<br>
+    CO₂ celkem (${totalCo2Kg.toFixed(1)} kg — výroba: ${brewCo2Kg.toFixed(0)} kg, stáčení: ${packagingCo2Kg.toFixed(1)} kg): ${money(totalCo2Cost)}<br>
     Voda: ${money(waterCost)}<br>
     Elektřina (Varna + Provoz): ${money((brewEnergy + pumpPackingEnergy) * v("electricPrice"))}<br>
     Chlazení (Glykol agregát): ${money(coolingCost)}<br>
@@ -709,7 +754,11 @@ function calculate(){
     <b>Měsíční provozní náklady celkem (OPEX): ${money(totalMonthlyCost)}</b><br>
     <b>Náklad na 1 litr piva: ${costPerLiter.toFixed(2)} Kč/l</b>
     <hr style="border:0; border-top: 1px solid #ccc; margin: 10px 0;">
-    <b>Jednorázová investice do KEG sudů (CAPEX): ${money(totalKegCapex)}</b> (${keg30Pcs}× 30l KEG + ${keg50Pcs}× 50l KEG)
+    <b>Celková investice do obalového hospodářství (CAPEX): ${money(totalPackagingCapex)}</b><br>
+    <span style="font-size: 13px; color: #555;">
+    • Vratné sudy (KEG 30l & 50l): ${money(totalKegCapex)}<br>
+    • Stáčecí technologie (PET plnička + KEG myčka/plnička): ${money(packagingTechCapex)}
+    </span>
     `;
 
     /* =========================
@@ -721,7 +770,7 @@ function calculate(){
     if (coolerLoad > 100) text += "⚠ Chladicí agregát nestačí kryt špičkový odběr při stočení mladiny a kvašení! Zvýšte kW chladiče.<br>";
     if (workerLoad > 100) text += "⚠ Personál nestačí na plánovaný objem prací (přetížení nad 100 %). Je potřeba navýšit úvazky nebo zaměstnance.<br>";
     if (totalPkgShare !== 100) text += "⚠ Zkontrolujte procentuální rozložení obalů – součet neodpovídá 100 %.<br>";
-    if (text === "") text = "✓ Kapacita tanků, špičkového chlazení, obalů i personálu je v normě a dostatečně dimenzovaná.";
+    if (text === "") text = "✓ Kapacita tanků, chlazení, spotřeba CO₂, stáčení obalů i personálu je v normě.";
 
     document.getElementById("recommendation").innerHTML = text;
 }
