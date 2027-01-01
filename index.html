@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Kronika Vesnice</title>
+<title>Kronika Vesnice – Pořádek a Náprava</title>
 <style>
   :root {
     --bg: #161411;
@@ -37,24 +37,14 @@
     background: var(--panel);
     border-bottom: 1px solid var(--border);
   }
-  header h1 {
-    margin: 0;
-    font-size: 18px;
-    color: var(--accent);
-    letter-spacing: 0.5px;
-  }
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-  }
+  header h1 { margin: 0; font-size: 18px; color: var(--accent); }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   button {
     background: var(--panel-2);
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 6px;
-    padding: 6px 10px;
+    padding: 5px 9px;
     font-size: 12px;
     cursor: pointer;
   }
@@ -62,27 +52,22 @@
   button.active { background: var(--accent); color: #1b1610; font-weight: 700; }
   button.danger { border-color: var(--bad); color: #ffb4ac; }
   button.good { border-color: var(--good); color: #bce6b2; }
+  button.info { border-color: var(--info); color: #b7dcf5; }
   .layout {
     display: grid;
-    grid-template-columns: 1fr 340px;
+    grid-template-columns: 1fr 370px;
     gap: 12px;
     padding: 12px;
     flex: 1;
   }
-  @media (max-width: 960px) {
-    .layout { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
   .card {
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 10px;
   }
-  #gameWrap {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
+  #gameWrap { display: flex; flex-direction: column; gap: 8px; }
   canvas {
     width: 100%;
     height: auto;
@@ -92,13 +77,7 @@
     cursor: pointer;
     background: #2f4d28;
   }
-  .stats-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    font-size: 12px;
-    color: var(--muted);
-  }
+  .stats-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
   .stats-row b { color: var(--text); }
   .banner {
     display: none;
@@ -117,7 +96,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-height: calc(100vh - 80px);
+    max-height: calc(100vh - 76px);
     overflow-y: auto;
   }
   h2 {
@@ -127,68 +106,40 @@
     border-bottom: 1px solid var(--border);
     padding-bottom: 4px;
   }
-  .tech-item { margin-bottom: 8px; font-size: 12px; }
-  .bar {
-    height: 7px;
-    background: #14110e;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    overflow: hidden;
-    margin-top: 3px;
+  .order-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    text-align: center;
+    font-size: 11px;
   }
-  .bar > div { height: 100%; background: var(--accent); }
-  .villager-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-height: 170px;
-    overflow-y: auto;
-  }
-  .v-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 5px 7px;
-    border-radius: 5px;
+  .order-box {
     background: var(--panel-2);
-    border: 1px solid transparent;
-    font-size: 12px;
-    cursor: pointer;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px;
+  }
+  .order-box b { display: block; font-size: 16px; color: var(--text); }
+  .tech-item { margin-bottom: 7px; font-size: 12px; }
+  .bar { height: 7px; background: #14110e; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; margin-top: 3px; }
+  .bar > div { height: 100%; background: var(--accent); }
+  .villager-list { display: flex; flex-direction: column; gap: 4px; max-height: 165px; overflow-y: auto; }
+  .v-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 7px; border-radius: 5px; background: var(--panel-2);
+    border: 1px solid transparent; font-size: 12px; cursor: pointer;
   }
   .v-row.selected { border-color: var(--accent); }
-  .badge {
-    font-size: 10px;
-    padding: 1px 5px;
-    border-radius: 4px;
-    margin-left: 4px;
-    background: #3d3328;
-  }
+  .badge { font-size: 10px; padding: 1px 5px; border-radius: 4px; margin-left: 3px; background: #3d3328; }
   .badge.bad { background: #5a221d; color: #ffb7b0; }
   .badge.good { background: #21421d; color: #b7ebae; }
   .badge.jail { background: #243b4d; color: #b3dcf7; }
-  .log {
-    font-size: 11px;
-    line-height: 1.45;
-    max-height: 190px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .log div {
-    padding: 3px 6px;
-    border-left: 2px solid var(--border);
-    background: #1a1612;
-  }
+  .log { font-size: 11px; line-height: 1.45; max-height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .log div { padding: 3px 6px; border-left: 2px solid var(--border); background: #1a1612; }
   .log div.bad { border-left-color: var(--bad); }
   .log div.good { border-left-color: var(--good); }
   .log div.info { border-left-color: var(--info); }
-  .action-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 5px;
-    margin-top: 8px;
-  }
+  .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
   .small { font-size: 11px; color: var(--muted); }
 </style>
 </head>
@@ -201,7 +152,7 @@
     <button id="btnSpeed1" class="active">1×</button>
     <button id="btnSpeed3">3×</button>
     <button id="btnSpeed8">8×</button>
-    <button id="btnNotify">Povolit notifikace</button>
+    <button id="btnNotify">Notifikace</button>
     <button id="btnReset" class="danger">Nová vesnice</button>
   </div>
 </header>
@@ -212,17 +163,26 @@
       <span id="alertText"></span>
       <button onclick="document.getElementById('alertBanner').classList.remove('show')">Zavřít</button>
     </div>
-    <canvas id="canvas" width="640" height="400"></canvas>
+    <canvas id="canvas" width="660" height="420"></canvas>
     <div class="stats-row" id="villageStats"></div>
     <div class="small">
-      Tip: Klikni na vesničana na mapě nebo v seznamu vpravo. Hra se automaticky ukládá do prohlížeče a po návratu dopočítá uplynulý čas (tamagoči režim).
+      <b>Legenda:</b> Modrý kroužek/mříže = v <b>Šatlavě</b> • Zelený = v <b>Nápravném dvoře</b> • Červený vykřičník = <b>neřest</b> (opilství, vandalství, krádež) • Rychtář Ondřej hlídkuje po celé vsi.
     </div>
   </div>
 
   <div class="sidebar">
     <div class="card">
-      <h2>Vybraný vesničan</h2>
-      <div id="selectedPanel" class="small">Vyber postavu pro detail a nápravné akce.</div>
+      <h2>Pořádek, Hlídka & Náprava</h2>
+      <div class="order-grid" id="orderSummary"></div>
+      <div class="action-grid" style="margin-top:8px;">
+        <button class="info" onclick="dispatchPatrol()">Poslat hlídku na obchůzku</button>
+        <button class="good" onclick="repairVillage()">Opravit obecní škody</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Vybraný vesničan & Neřesti</h2>
+      <div id="selectedPanel" class="small">Vyber postavu.</div>
     </div>
 
     <div class="card">
@@ -243,17 +203,19 @@
 </div>
 
 <script>
-const SAVE_KEY = 'kronika_vesnice_v2';
+const SAVE_KEY = 'kronika_vesnice_v3';
 
 const PLACES = {
-  namesti:  { x: 320, y: 205, label: 'Náves' },
-  krcma:    { x: 170, y: 120, label: 'Krčma' },
-  kovarna:  { x: 485, y: 120, label: 'Kovárna' },
-  pole:     { x: 150, y: 310, label: 'Pole' },
-  pivovar:  { x: 485, y: 310, label: 'Pivovar' },
-  satlava:  { x: 320, y: 78,  label: 'Šatlava' },
-  polepsovna:{ x: 320, y: 335, label: 'Nápravný dvůr' }
+  namesti:    { x: 330, y: 210, label: 'Náves' },
+  krcma:      { x: 165, y: 120, label: 'Krčma' },
+  kovarna:    { x: 495, y: 120, label: 'Kovárna' },
+  pole:       { x: 155, y: 315, label: 'Pole' },
+  pivovar:    { x: 495, y: 315, label: 'Pivovar' },
+  satlava:    { x: 330, y: 74,  label: 'Šatlava (Vězení)' },
+  polepsovna: { x: 330, y: 348, label: 'Nápravný dvůr' }
 };
+
+const PATROL_ROUTE = ['namesti', 'krcma', 'pole', 'polepsovna', 'pivovar', 'kovarna', 'satlava'];
 
 const NAMES = [
   { name: 'Tomáš', role: 'Sedlák', color: '#8a6d3b', home: 'pole' },
@@ -261,33 +223,25 @@ const NAMES = [
   { name: 'Václav', role: 'Kovář', color: '#5c6670', home: 'kovarna' },
   { name: 'Anežka', role: 'Bylinkářka', color: '#5a8f52', home: 'namesti' },
   { name: 'Matěj', role: 'Sládek', color: '#c48f3d', home: 'pivovar' },
-  { name: 'Ondřej', role: 'Rychtář', color: '#456a99', home: 'satlava' },
+  { name: 'Ondřej', role: 'Vesnická hlídka', color: '#2b6cb0', home: 'satlava' },
   { name: 'Jana', role: 'Tulačka', color: '#7e5a8c', home: 'namesti' }
 ];
 
 const TECH_DEFS = {
-  zemedelstvi: {
-    name: 'Zemědělství',
-    levels: ['Motyka', 'Těžký pluh', 'Trojpolní systém', 'Větrný mlýn']
-  },
-  kovarstvi: {
-    name: 'Kovářství',
-    levels: ['Podkovy', 'Lepší pec', 'Ocelové nářadí', 'Mistrovská dílna']
-  },
-  pivovarnictvi: {
-    name: 'Pivovarnictví',
-    levels: ['Slabý kvas', 'Chmelené pivo', 'Pivní sklep', 'Klášterní recept']
-  }
+  zemedelstvi: { name: 'Zemědělství', levels: ['Motyka', 'Těžký pluh', 'Trojpolní systém', 'Větrný mlýn'] },
+  kovarstvi: { name: 'Kovářství', levels: ['Podkovy', 'Lepší pec', 'Ocelové nářadí', 'Mistrovská dílna'] },
+  pivovarnictvi: { name: 'Pivovarnictví', levels: ['Slabý kvas', 'Chmelené pivo', 'Pivní sklep', 'Klášterní recept'] }
 };
 
 function createInitialState() {
   return {
     day: 1,
     minute: 8 * 60,
-    grain: 40,
-    beer: 20,
-    coins: 50,
+    grain: 45,
+    beer: 25,
+    coins: 55,
     damage: 0,
+    patrolIdx: 0,
     lastSaved: Date.now(),
     seenFirst: { opilstvi: false, vandalstvi: false, kradez: false },
     tech: {
@@ -295,30 +249,22 @@ function createInitialState() {
       kovarstvi: { xp: 0, level: 0 },
       pivovarnictvi: { xp: 0, level: 0 }
     },
-    logs: [
-      { text: 'Den 1: Kronika byla založena. Vesnice se probouzí do nového rána.', type: 'info' }
-    ],
+    logs: [{ text: 'Den 1 08:00: Kronika založena. Vesnická hlídka (Ondřej) drží stráž.', type: 'info' }],
     villagers: NAMES.map((n, i) => ({
-      id: i,
-      name: n.name,
-      role: n.role,
-      color: n.color,
-      home: n.home,
-      x: PLACES.namesti.x + (Math.random() - 0.5) * 80,
-      y: PLACES.namesti.y + (Math.random() - 0.5) * 50,
-      target: 'namesti',
-      mood: 70 + Math.floor(Math.random() * 20),
+      id: i, name: n.name, role: n.role, color: n.color, home: n.home,
+      x: PLACES[n.home].x, y: PLACES[n.home].y, target: n.home,
+      mood: 65 + Math.floor(Math.random() * 25),
       energy: 80 + Math.floor(Math.random() * 15),
-      stress: 10 + Math.floor(Math.random() * 15),
+      stress: 15 + Math.floor(Math.random() * 15),
       coins: 8 + Math.floor(Math.random() * 10),
-      addiction: 0,     // 0-100 opilstvi
-      viceVandal: 0,    // 0-100 sklon k vandalstvi
-      viceTheft: 0,     // 0-100 sklon ke kradezim
-      status: 'volny',  // 'volny' | 'satlava' | 'naprava'
-      sentence: 0,      // zbyvajici herní hodiny
-      rehabType: null,  // 'prace' | 'odvykani' | 'ucen' | 'omluva'
-      actionLabel: 'Odpočívá',
-      weights: { prace: 1.2, krcma: 0.7, setkani: 0.9, odpocinek: 0.8 }
+      addiction: i === 4 ? 30 : 0,   // Sládek má mírný náběh
+      viceVandal: 0,
+      viceTheft: i === 6 ? 25 : 0,   // Tulačka má mírný náběh
+      status: 'volny',               // 'volny' | 'satlava' | 'naprava'
+      sentence: 0,
+      rehabType: null,
+      actionLabel: 'Pracuje',
+      weights: { krcma: 0.9 }
     }))
   };
 }
@@ -333,228 +279,181 @@ function loadState() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return createInitialState();
     const s = JSON.parse(raw);
-    if (!s || !Array.isArray(s.villagers)) return createInitialState();
-    return s;
-  } catch {
-    return createInitialState();
-  }
+    return (s && Array.isArray(s.villagers)) ? s : createInitialState();
+  } catch { return createInitialState(); }
 }
-
 function saveState() {
   state.lastSaved = Date.now();
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-  } catch {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
 }
-
-function addLog(text, type = '') {
-  state.logs.unshift({ text: `Den ${state.day} ${formatTime(state.minute)}: ${text}`, type });
-  if (state.logs.length > 60) state.logs.pop();
-}
-
 function formatTime(min) {
   const h = Math.floor(min / 60) % 24;
   const m = Math.floor(min % 60);
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
-
+function addLog(text, type = '') {
+  state.logs.unshift({ text: `Den ${state.day} ${formatTime(state.minute)}: ${text}`, type });
+  if (state.logs.length > 60) state.logs.pop();
+}
 function showFirstAlert(key, title, message) {
   if (state.seenFirst[key]) return;
   state.seenFirst[key] = true;
-  const banner = document.getElementById('alertBanner');
   document.getElementById('alertText').textContent = `PRVNÍ VÝSKYT — ${title}: ${message}`;
-  banner.classList.add('show');
+  document.getElementById('alertBanner').classList.add('show');
   addLog(`PRVNÍ VÝSKYT (${title}): ${message}`, 'bad');
   if ('Notification' in window && Notification.permission === 'granted') {
     new Notification(`Kronika Vesnice: ${title}`, { body: message });
   }
 }
-
 function gainTech(key, amount) {
   const t = state.tech[key];
   if (t.level >= 3) return;
   t.xp += amount;
   const need = 100 + t.level * 120;
   if (t.xp >= need) {
-    t.xp -= need;
-    t.level++;
-    const label = TECH_DEFS[key].levels[t.level];
-    addLog(`Objev v oboru ${TECH_DEFS[key].name}: ${label}!`, 'good');
+    t.xp -= need; t.level++;
+    addLog(`Objev (${TECH_DEFS[key].name}): ${TECH_DEFS[key].levels[t.level]}!`, 'good');
   }
 }
-
-function simulateOffline() {
-  const elapsedMs = Date.now() - (state.lastSaved || Date.now());
-  const elapsedSec = Math.floor(elapsedMs / 1000);
-  if (elapsedSec < 30) return;
-  const steps = Math.min(240, Math.floor(elapsedSec / 30));
-  for (let i = 0; i < steps; i++) {
-    stepSimulation(15, true);
-  }
-  const mins = Math.round(elapsedSec / 60);
-  addLog(`Tamagoči dopočet: během tvé nepřítomnosti (~${mins} min) vesnice žila dál.`, 'info');
-  saveState();
+function hasVice(v) {
+  return v.addiction >= 45 || v.viceVandal >= 35 || v.viceTheft >= 35;
 }
-
-function stepSimulation(minutesDelta, silent = false) {
-  state.minute += minutesDelta;
-  while (state.minute >= 24 * 60) {
-    state.minute -= 24 * 60;
-    state.day++;
-    state.grain = Math.max(0, state.grain - 4);
-    addLog('Začal nový den. Vesničané spotřebovali část zásob obilí.', 'info');
-  }
-
-  const hour = Math.floor(state.minute / 60);
-  const isNight = hour >= 22 || hour < 6;
-
+function dispatchPatrol() {
+  const guard = state.villagers.find(v => v.role === 'Vesnická hlídka');
+  if (!guard) return;
+  state.patrolIdx = (state.patrolIdx + 1) % PATROL_ROUTE.length;
+  guard.target = PATROL_ROUTE[state.patrolIdx];
+  guard.actionLabel = `Hlídkuje: ${PLACES[guard.target].label}`;
+  addLog(`Hlídka Ondřej vyrazila na obchůzku k místu: ${PLACES[guard.target].label}.`, 'info');
+  // Kontrola poblíž
   for (const v of state.villagers) {
-    if (v.status === 'satlava') {
-      v.target = 'satlava';
-      v.actionLabel = 'V šatlavě';
-      v.sentence -= minutesDelta / 60;
-      v.mood = Math.max(0, v.mood - 0.15);
-      v.stress = Math.min(100, v.stress + 0.1);
-      if (v.sentence <= 0) {
-        v.status = 'volny';
-        v.sentence = 0;
-        addLog(`${v.name} byl(a) propuštěn(a) ze šatlavy.`, 'info');
-      }
-      continue;
-    }
-
-    if (v.status === 'naprava') {
-      v.target = 'polepsovna';
-      v.actionLabel = `Náprava (${v.rehabType})`;
-      v.sentence -= minutesDelta / 60;
-      if (v.rehabType === 'prace') {
-        state.damage = Math.max(0, state.damage - 0.35);
-        v.viceVandal = Math.max(0, v.viceVandal - 0.8);
-      } else if (v.rehabType === 'odvykani') {
-        v.addiction = Math.max(0, v.addiction - 1.1);
-        v.stress = Math.max(0, v.stress - 0.3);
-      } else if (v.rehabType === 'ucen') {
-        v.viceTheft = Math.max(0, v.viceTheft - 0.9);
-        gainTech('kovarstvi', 0.5);
-      } else if (v.rehabType === 'omluva') {
-        v.mood = Math.min(100, v.mood + 0.4);
-        v.viceVandal = Math.max(0, v.viceVandal - 0.4);
-        v.viceTheft = Math.max(0, v.viceTheft - 0.4);
-      }
-      if (v.sentence <= 0) {
-        v.status = 'volny';
-        v.rehabType = null;
-        v.sentence = 0;
-        addLog(`${v.name} dokončil(a) nápravný program a vrací se do života.`, 'good');
-      }
-      continue;
-    }
-
-    // Rozhodování (zjednodušená Utility AI)
-    if (isNight) {
-      v.target = v.home;
-      v.energy = Math.min(100, v.energy + 0.8);
-      v.actionLabel = 'Spí';
-      continue;
-    }
-
-    const r = Math.random();
-    const drinkChance = (v.weights.krcma * 0.14) + (v.addiction * 0.004) + (v.stress > 55 ? 0.12 : 0);
-
-    if (r < 0.012 && (v.addiction > 35 || v.mood < 40)) {
-      // Vandalství
-      v.viceVandal = Math.min(100, v.viceVandal + 18);
-      state.damage = Math.min(100, state.damage + 6);
-      v.target = 'namesti';
-      v.actionLabel = 'Tropí výtržnosti';
-      if (!silent) {
-        showFirstAlert('vandalstvi', 'Vandalství', `${v.name} poškodil(a) obecní majetek na návsi.`);
-        addLog(`${v.name} poškodil(a) lucernu nebo plot na návsi.`, 'bad');
-      }
-      // Hlídka rychtáře
-      if (v.name !== 'Ondřej' && Math.random() < 0.35) {
-        v.status = 'satlava';
-        v.sentence = 6;
-        addLog(`Rychtářova hlídka zatkla ${v.name} za vandalství.`, 'info');
-      }
-    } else if (r < 0.022 && (v.coins < 5 || v.viceTheft > 25 || state.grain < 18)) {
-      // Krádež
-      v.viceTheft = Math.min(100, v.viceTheft + 18);
-      const stolen = Math.min(state.coins, 4);
-      state.coins -= stolen;
-      v.coins += stolen;
-      v.actionLabel = 'Krade';
-      if (!silent) {
-        showFirstAlert('kradez', 'Krádež', `${v.name} ukradl(a) ${stolen} mincí z obecní kasy.`);
-        addLog(`${v.name} byl(a) podezřelý(á) z krádeže ${stolen} mincí.`, 'bad');
-      }
-      if (v.name !== 'Ondřej' && Math.random() < 0.38) {
-        v.status = 'satlava';
-        v.sentence = 8;
-        addLog(`Rychtářova hlídka zadržela ${v.name} za krádež.`, 'info');
-      }
-    } else if (r < drinkChance && state.beer > 0 && hour >= 16) {
-      // Krčma a riziko opilství
-      v.target = 'krcma';
-      v.actionLabel = 'Pije v krčmě';
-      state.beer = Math.max(0, state.beer - 0.5);
-      v.mood = Math.min(100, v.mood + 1.4);
-      v.stress = Math.max(0, v.stress - 1.2);
-      v.addiction = Math.min(100, v.addiction + 1.8);
-      v.weights.krcma = Math.min(2.2, v.weights.krcma + 0.03);
-      if (v.addiction > 45 && !silent) {
-        showFirstAlert('opilstvi', 'Opilství', `${v.name} si vypěstoval(a) závislost na krčmě.`);
-      }
-    } else {
-      // Práce & rozvoj technologií
-      v.target = v.home;
-      v.actionLabel = 'Pracuje';
-      v.stress = Math.min(100, v.stress + 0.25);
-      v.energy = Math.max(0, v.energy - 0.3);
-      const efficiency = 1 + (v.addiction > 40 ? -0.35 : 0);
-      if (v.role === 'Sedlák') {
-        state.grain += 0.28 * (1 + state.tech.zemedelstvi.level * 0.25) * efficiency;
-        gainTech('zemedelstvi', 1.1);
-      } else if (v.role === 'Kovář') {
-        state.coins += 0.25 * (1 + state.tech.kovarstvi.level * 0.25) * efficiency;
-        gainTech('kovarstvi', 1.1);
-      } else if (v.role === 'Sládek') {
-        state.beer += 0.3 * (1 + state.tech.pivovarnictvi.level * 0.25) * efficiency;
-        gainTech('pivovarnictvi', 1.1);
-      } else {
-        state.coins += 0.1;
-      }
+    if (v.id === guard.id || v.status !== 'volny') continue;
+    if (hasVice(v) && Math.hypot(v.x - guard.x, v.y - guard.y) < 150) {
+      v.status = 'satlava';
+      v.sentence = 8;
+      v.rehabType = null;
+      addLog(`Hlídka zadržela ${v.name} pro podezření z neřestí a odvedla do šatlavy!`, 'info');
     }
   }
+  renderUI();
 }
-
+function repairVillage() {
+  if (state.damage <= 0) return;
+  if (state.coins < 5) { addLog('Na opravu škod chybí 5 mincí v obecní kase.', 'bad'); renderUI(); return; }
+  state.coins -= 5;
+  state.damage = Math.max(0, state.damage - 25);
+  addLog('Obecní dělníci opravili část poškození vandalismem.', 'good');
+  saveState(); renderUI();
+}
+function triggerVice(kind) {
+  const v = state.villagers.find(x => x.id === selectedId);
+  if (!v) return;
+  if (kind === 'opilstvi') {
+    v.addiction = Math.min(100, v.addiction + 50);
+    v.target = 'krcma';
+    v.actionLabel = 'Opíjí se v krčmě';
+    showFirstAlert('opilstvi', 'Opilství', `${v.name} propadl(a) opilství v krčmě.`);
+    addLog(`${v.name} má silnou závislost na alkoholu.`, 'bad');
+  } else if (kind === 'vandalstvi') {
+    v.viceVandal = Math.min(100, v.viceVandal + 45);
+    state.damage = Math.min(100, state.damage + 15);
+    v.target = 'namesti';
+    v.actionLabel = 'Tropí výtržnosti';
+    showFirstAlert('vandalstvi', 'Vandalství', `${v.name} rozbil(a) lucernu na návsi.`);
+    addLog(`${v.name} poškodil(a) obecní majetek (škoda +15%).`, 'bad');
+  } else if (kind === 'kradez') {
+    v.viceTheft = Math.min(100, v.viceTheft + 45);
+    const stolen = Math.min(state.coins, 6);
+    state.coins -= stolen; v.coins += stolen;
+    v.actionLabel = 'Krade';
+    showFirstAlert('kradez', 'Krádež', `${v.name} ukradl(a) ${stolen} mincí z kasy.`);
+    addLog(`${v.name} ukradl(a) ${stolen} mincí z obecní kasy.`, 'bad');
+  }
+  saveState(); renderUI();
+}
 function sendAction(type) {
   const v = state.villagers.find(x => x.id === selectedId);
   if (!v) return;
   if (type === 'satlava') {
-    v.status = 'satlava';
-    v.sentence = 10;
-    v.rehabType = null;
+    v.status = 'satlava'; v.sentence = 10; v.rehabType = null;
     addLog(`Poslal(a) jsi ${v.name} do šatlavy (10 h).`, 'info');
   } else if (type === 'propustit') {
-    v.status = 'volny';
-    v.sentence = 0;
-    v.rehabType = null;
+    v.status = 'volny'; v.sentence = 0; v.rehabType = null;
     addLog(`Propustil(a) jsi ${v.name} na svobodu.`, 'good');
   } else {
-    v.status = 'naprava';
-    v.rehabType = type;
-    v.sentence = 12;
-    const labels = {
-      prace: 'veřejné práce',
-      odvykani: 'bylinkářská odvykací kúra',
-      ucen: 'učňovský dohled',
-      omluva: 'veřejná omluva'
-    };
-    addLog(`${v.name} nastoupil(a) program: ${labels[type]}.`, 'good');
+    v.status = 'naprava'; v.rehabType = type; v.sentence = 12;
+    const labels = { prace: 'veřejné práce', odvykani: 'odvykací kúra', ucen: 'učňovský dohled', omluva: 'veřejná omluva' };
+    addLog(`${v.name} nastoupil(a) do nápravného dvora: ${labels[type]}.`, 'good');
   }
-  saveState();
-  renderUI();
+  saveState(); renderUI();
+}
+
+function stepSimulation(minutesDelta) {
+  state.minute += minutesDelta;
+  while (state.minute >= 24 * 60) {
+    state.minute -= 24 * 60; state.day++;
+    state.grain = Math.max(0, state.grain - 4);
+    addLog('Nový den. Vesničané spotřebovali část obilí.', 'info');
+  }
+  const hour = Math.floor(state.minute / 60);
+
+  for (const v of state.villagers) {
+    // Hlídka automaticky obchází
+    if (v.role === 'Vesnická hlídka' && v.status === 'volny') {
+      if (Math.random() < 0.04) {
+        state.patrolIdx = (state.patrolIdx + 1) % PATROL_ROUTE.length;
+        v.target = PATROL_ROUTE[state.patrolIdx];
+      }
+      v.actionLabel = `Hlídkuje (${PLACES[v.target].label})`;
+      continue;
+    }
+
+    if (v.status === 'satlava') {
+      v.target = 'satlava'; v.actionLabel = `V šatlavě (${Math.ceil(v.sentence)} h)`;
+      v.sentence -= minutesDelta / 60;
+      if (v.sentence <= 0) {
+        v.status = 'volny'; v.sentence = 0;
+        addLog(`${v.name} opustil(a) šatlavu.`, 'info');
+      }
+      continue;
+    }
+    if (v.status === 'naprava') {
+      v.target = 'polepsovna'; v.actionLabel = `Náprava: ${v.rehabType} (${Math.ceil(v.sentence)} h)`;
+      v.sentence -= minutesDelta / 60;
+      if (v.rehabType === 'prace') { state.damage = Math.max(0, state.damage - 0.5); v.viceVandal = Math.max(0, v.viceVandal - 1.2); }
+      if (v.rehabType === 'odvykani') { v.addiction = Math.max(0, v.addiction - 1.5); }
+      if (v.rehabType === 'ucen') { v.viceTheft = Math.max(0, v.viceTheft - 1.2); gainTech('kovarstvi', 0.6); }
+      if (v.rehabType === 'omluva') { v.viceVandal = Math.max(0, v.viceVandal - 0.6); v.viceTheft = Math.max(0, v.viceTheft - 0.6); }
+      if (v.sentence <= 0) {
+        v.status = 'volny'; v.rehabType = null; v.sentence = 0;
+        addLog(`${v.name} dokončil(a) nápravný program.`, 'good');
+      }
+      continue;
+    }
+
+    // Práce & přirozený vznik neřestí
+    const r = Math.random();
+    if (r < 0.018 && (v.addiction > 35 || v.mood < 50)) {
+      v.viceVandal = Math.min(100, v.viceVandal + 16);
+      state.damage = Math.min(100, state.damage + 5);
+      showFirstAlert('vandalstvi', 'Vandalství', `${v.name} poškodil(a) majetek na návsi.`);
+    } else if (r < 0.032 && (v.coins < 6 || v.viceTheft > 20)) {
+      v.viceTheft = Math.min(100, v.viceTheft + 16);
+      const stolen = Math.min(state.coins, 3);
+      state.coins -= stolen; v.coins += stolen;
+      showFirstAlert('kradez', 'Krádež', `${v.name} ukradl(a) ${stolen} mincí.`);
+    } else if (hour >= 15 && r < 0.25 && state.beer > 0) {
+      v.target = 'krcma'; v.actionLabel = 'Pije v krčmě';
+      state.beer = Math.max(0, state.beer - 0.4);
+      v.addiction = Math.min(100, v.addiction + 2.0);
+      if (v.addiction >= 45) showFirstAlert('opilstvi', 'Opilství', `${v.name} si vypěstoval(a) závislost na krčmě.`);
+    } else {
+      v.target = v.home; v.actionLabel = 'Pracuje';
+      if (v.role === 'Sedlák') { state.grain += 0.3; gainTech('zemedelstvi', 1.1); }
+      if (v.role === 'Kovář') { state.coins += 0.3; gainTech('kovarstvi', 1.1); }
+      if (v.role === 'Sládek') { state.beer += 0.35; gainTech('pivovarnictvi', 1.1); }
+    }
+  }
 }
 
 const canvas = document.getElementById('canvas');
@@ -564,84 +463,90 @@ function drawVillage() {
   const hour = state.minute / 60;
   const isNight = hour >= 20 || hour < 6;
 
-  // Tráva
   ctx.fillStyle = isNight ? '#1c2b1b' : '#3d6334';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // Cesty
   ctx.fillStyle = isNight ? '#443b30' : '#7b6850';
-  ctx.fillRect(150, 192, 340, 26);
-  ctx.fillRect(306, 70, 28, 270);
+  ctx.fillRect(150, 198, 360, 24);
+  ctx.fillRect(317, 68, 26, 286);
 
-  // Budovy
+  const inJail = state.villagers.filter(v => v.status === 'satlava').length;
+  const inRehab = state.villagers.filter(v => v.status === 'naprava').length;
+
   const buildings = [
-    { key: 'krcma', x: 130, y: 88, w: 80, h: 52, roof: '#8f3a2e', body: '#6e523a' },
-    { key: 'kovarna', x: 445, y: 88, w: 82, h: 52, roof: '#4b4e54', body: '#5f554c' },
-    { key: 'pole', x: 96, y: 278, w: 112, h: 66, roof: '#b59445', body: '#6e5628' },
-    { key: 'pivovar', x: 445, y: 278, w: 82, h: 52, roof: '#996d32', body: '#6b4e31' },
-    { key: 'satlava', x: 286, y: 46, w: 68, h: 46, roof: '#344152', body: '#5d656e' },
-    { key: 'polepsovna', x: 276, y: 312, w: 88, h: 46, roof: '#3d633d', body: '#6d6253' }
+    { key: 'krcma', x: 120, y: 86, w: 90, h: 52, roof: '#8f3a2e', body: '#6e523a' },
+    { key: 'kovarna', x: 450, y: 86, w: 90, h: 52, roof: '#4b4e54', body: '#5f554c' },
+    { key: 'pole', x: 100, y: 280, w: 112, h: 66, roof: '#b59445', body: '#6e5628' },
+    { key: 'pivovar', x: 450, y: 280, w: 90, h: 52, roof: '#996d32', body: '#6b4e31' },
+    { key: 'satlava', x: 278, y: 38, w: 104, h: 54, roof: '#2c4c6e', body: '#545d66', extra: `Uvěz.: ${inJail}` },
+    { key: 'polepsovna', x: 278, y: 318, w: 104, h: 52, roof: '#2e6b3e', body: '#6d6253', extra: `V nápravě: ${inRehab}` }
   ];
 
   for (const b of buildings) {
-    ctx.fillStyle = b.body;
-    ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = b.roof;
-    ctx.fillRect(b.x - 4, b.y - 10, b.w + 8, 16);
+    ctx.fillStyle = b.body; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = b.roof; ctx.fillRect(b.x - 4, b.y - 10, b.w + 8, 15);
+    // Mříže na šatlavě
+    if (b.key === 'satlava') {
+      ctx.fillStyle = '#1b2229';
+      ctx.fillRect(b.x + 18, b.y + 16, 22, 20);
+      ctx.fillStyle = '#b9c6d4';
+      for (let i = 0; i < 4; i++) ctx.fillRect(b.x + 20 + i * 5, b.y + 16, 2, 20);
+    }
     ctx.fillStyle = '#efe5d5';
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(PLACES[b.key].label, b.x + b.w / 2, b.y + b.h + 13);
+    if (b.extra) {
+      ctx.fillStyle = b.key === 'satlava' ? '#9fd1f5' : '#aef0a8';
+      ctx.font = '10px sans-serif';
+      ctx.fillText(b.extra, b.x + b.w / 2, b.y + b.h - 6);
+    }
   }
 
   // Studna na návsi
-  ctx.fillStyle = '#5f6770';
-  ctx.fillRect(308, 194, 24, 22);
-  ctx.fillStyle = '#4e7ea3';
-  ctx.fillRect(312, 198, 16, 12);
+  ctx.fillStyle = '#5f6770'; ctx.fillRect(318, 198, 24, 22);
+  ctx.fillStyle = '#4e7ea3'; ctx.fillRect(322, 202, 16, 12);
 
-  // Poškození vandalismem
-  if (state.damage > 10) {
-    ctx.fillStyle = '#c9564b';
-    ctx.font = '11px sans-serif';
-    ctx.fillText(`Poškození obce: ${Math.round(state.damage)}%`, 320, 232);
+  if (state.damage > 0) {
+    ctx.fillStyle = '#ff8b80';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(`Škody vandalismem: ${Math.round(state.damage)}%`, 330, 238);
   }
 
-  // Pohyb a kreslení vesničanů
+  // Vesničané
   for (const v of state.villagers) {
     const dest = PLACES[v.target] || PLACES.namesti;
-    const dx = dest.x - v.x;
-    const dy = dest.y - v.y;
+    const dx = dest.x - v.x, dy = dest.y - v.y;
     const dist = Math.hypot(dx, dy);
-    if (dist > 4) {
-      v.x += (dx / dist) * (paused ? 0 : 0.9 * Math.min(speed, 4));
-      v.y += (dy / dist) * (paused ? 0 : 0.9 * Math.min(speed, 4));
+    if (dist > 4 && !paused) {
+      v.x += (dx / dist) * 0.9 * Math.min(speed, 4);
+      v.y += (dy / dist) * 0.9 * Math.min(speed, 4);
     }
-
-    // Výběrový kroužek
     if (v.id === selectedId) {
-      ctx.strokeStyle = '#ffd166';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2;
       ctx.strokeRect(v.x - 10, v.y - 14, 20, 24);
     }
+    ctx.fillStyle = v.color; ctx.fillRect(v.x - 6, v.y - 6, 12, 12);
+    ctx.fillStyle = '#f0d0b0'; ctx.fillRect(v.x - 4, v.y - 12, 8, 7);
 
-    // Postava (pixel art styl)
-    ctx.fillStyle = v.color;
-    ctx.fillRect(v.x - 6, v.y - 6, 12, 12);
-    ctx.fillStyle = '#f0d0b0';
-    ctx.fillRect(v.x - 4, v.y - 12, 8, 7);
-
-    // Ikona stavu
-    if (v.status === 'satlava') {
-      ctx.fillStyle = '#6ec1ff';
-      ctx.fillRect(v.x - 5, v.y - 18, 10, 4);
-    } else if (v.addiction > 45 || v.viceVandal > 35 || v.viceTheft > 35) {
-      ctx.fillStyle = '#ff6b5f';
-      ctx.fillRect(v.x - 3, v.y - 18, 6, 4);
+    // Halapartna pro hlídku
+    if (v.role === 'Vesnická hlídka') {
+      ctx.fillStyle = '#cfd8e3';
+      ctx.fillRect(v.x + 7, v.y - 14, 2, 18);
+      ctx.fillRect(v.x + 5, v.y - 15, 6, 4);
     }
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '10px sans-serif';
+    if (v.status === 'satlava') {
+      ctx.fillStyle = '#6ec1ff'; ctx.fillRect(v.x - 6, v.y - 19, 12, 5);
+    } else if (v.status === 'naprava') {
+      ctx.fillStyle = '#7de072'; ctx.fillRect(v.x - 6, v.y - 19, 12, 5);
+    } else if (hasVice(v)) {
+      ctx.fillStyle = '#ff5747'; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('!', v.x, v.y - 14);
+    }
+
+    ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(v.name, v.x, v.y + 18);
   }
@@ -653,10 +558,18 @@ function renderUI() {
     <span>Obilí: <b>${Math.round(state.grain)}</b></span>
     <span>Pivo: <b>${Math.round(state.beer)}</b></span>
     <span>Obecní kasa: <b>${Math.round(state.coins)} mincí</b></span>
-    <span>Poškození vandalismem: <b>${Math.round(state.damage)}%</b></span>
+    <span>Škody vandalismem: <b>${Math.round(state.damage)}%</b></span>
   `;
 
-  // Seznam obyvatel
+  const viceCount = state.villagers.filter(hasVice).length;
+  const jailCount = state.villagers.filter(v => v.status === 'satlava').length;
+  const rehabCount = state.villagers.filter(v => v.status === 'naprava').length;
+  document.getElementById('orderSummary').innerHTML = `
+    <div class="order-box"><b style="color:#ff8b80">${viceCount}</b>S neřestí</div>
+    <div class="order-box"><b style="color:#8ecbff">${jailCount}</b>V šatlavě</div>
+    <div class="order-box"><b style="color:#9be892">${rehabCount}</b>V nápravě</div>
+  `;
+
   const list = document.getElementById('villagerList');
   list.innerHTML = '';
   for (const v of state.villagers) {
@@ -665,116 +578,86 @@ function renderUI() {
     let badge = '';
     if (v.status === 'satlava') badge = '<span class="badge jail">Šatlava</span>';
     else if (v.status === 'naprava') badge = '<span class="badge good">Náprava</span>';
-    else if (v.addiction > 45 || v.viceVandal > 35 || v.viceTheft > 35) badge = '<span class="badge bad">Neřest</span>';
+    else if (hasVice(v)) badge = '<span class="badge bad">Neřest</span>';
+    else if (v.role === 'Vesnická hlídka') badge = '<span class="badge jail">Hlídka</span>';
     el.innerHTML = `<span><b>${v.name}</b> <span class="small">${v.role}</span></span><span>${badge}</span>`;
     el.onclick = () => { selectedId = v.id; renderUI(); };
     list.appendChild(el);
   }
 
-  // Detail vybraného vesničana
   const sel = state.villagers.find(x => x.id === selectedId);
-  const sp = document.getElementById('selectedPanel');
   if (sel) {
-    sp.innerHTML = `
+    document.getElementById('selectedPanel').innerHTML = `
       <div><b>${sel.name}</b> (${sel.role}) — ${sel.actionLabel}</div>
       <div class="small" style="margin-top:4px;">
-        Nálada: ${Math.round(sel.mood)}% • Stres: ${Math.round(sel.stress)}% • Mince: ${Math.round(sel.coins)}<br/>
-        Závislost na krčmě: <b style="color:${sel.addiction>45?'#ff8b80':'inherit'}">${Math.round(sel.addiction)}%</b><br/>
-        Sklon k vandalství: <b style="color:${sel.viceVandal>35?'#ff8b80':'inherit'}">${Math.round(sel.viceVandal)}%</b><br/>
-        Sklon ke krádežím: <b style="color:${sel.viceTheft>35?'#ff8b80':'inherit'}">${Math.round(sel.viceTheft)}%</b>
+        Opilství (závislost): <b style="color:${sel.addiction>=45?'#ff8b80':'inherit'}">${Math.round(sel.addiction)}%</b> •
+        Vandalství: <b style="color:${sel.viceVandal>=35?'#ff8b80':'inherit'}">${Math.round(sel.viceVandal)}%</b> •
+        Krádeže: <b style="color:${sel.viceTheft>=35?'#ff8b80':'inherit'}">${Math.round(sel.viceTheft)}%</b>
       </div>
       <div class="action-grid">
         <button class="danger" onclick="sendAction('satlava')">Do šatlavy</button>
         <button class="good" onclick="sendAction('prace')">Veřejné práce</button>
         <button class="good" onclick="sendAction('odvykani')">Odvykací kúra</button>
         <button class="good" onclick="sendAction('ucen')">Učňovský dohled</button>
-        <button onclick="sendAction('omluva')">Veřejná omluva</button>
-        <button onclick="sendAction('propustit')">Propustit</button>
+        <button class="good" onclick="sendAction('omluva')">Veřejná omluva</button>
+        <button class="info" onclick="sendAction('propustit')">Propustit</button>
+      </div>
+      <div class="small" style="margin-top:8px;">Rychlý test neřestí (pro vyzkoušení):</div>
+      <div class="action-grid">
+        <button class="danger" onclick="triggerVice('opilstvi')">+ Opilství</button>
+        <button class="danger" onclick="triggerVice('vandalstvi')">+ Vandalství</button>
+        <button class="danger" onclick="triggerVice('kradez')">+ Krádež</button>
       </div>
     `;
   }
 
-  // Technologie
-  const tp = document.getElementById('techPanel');
-  tp.innerHTML = Object.keys(TECH_DEFS).map(k => {
-    const t = state.tech[k];
-    const def = TECH_DEFS[k];
-    const need = 100 + t.level * 120;
-    const pct = t.level >= 3 ? 100 : Math.min(100, (t.xp / need) * 100);
-    return `<div class="tech-item">
-      <b>${def.name}</b> — ${def.levels[t.level]} (úroveň ${t.level + 1}/4)
-      <div class="bar"><div style="width:${pct}%"></div></div>
-    </div>`;
+  document.getElementById('techPanel').innerHTML = Object.keys(TECH_DEFS).map(k => {
+    const t = state.tech[k]; const def = TECH_DEFS[k];
+    const pct = t.level >= 3 ? 100 : Math.min(100, (t.xp / (100 + t.level * 120)) * 100);
+    return `<div class="tech-item"><b>${def.name}</b> — ${def.levels[t.level]} (${t.level + 1}/4)<div class="bar"><div style="width:${pct}%"></div></div></div>`;
   }).join('');
 
-  // Kronika
-  document.getElementById('logPanel').innerHTML = state.logs
-    .map(l => `<div class="${l.type}">${l.text}</div>`)
-    .join('');
+  document.getElementById('logPanel').innerHTML = state.logs.map(l => `<div class="${l.type}">${l.text}</div>`).join('');
 }
 
 canvas.addEventListener('click', (e) => {
   const rect = canvas.getBoundingClientRect();
   const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
   const my = (e.clientY - rect.top) * (canvas.height / rect.height);
-  let best = null, bestD = 28;
   for (const v of state.villagers) {
-    const d = Math.hypot(v.x - mx, v.y - my);
-    if (d < bestD) { bestD = d; best = v; }
+    if (Math.hypot(v.x - mx, v.y - my) < 28) { selectedId = v.id; renderUI(); return; }
   }
-  if (best) { selectedId = best.id; renderUI(); }
 });
 
 document.getElementById('btnPause').onclick = () => {
-  paused = !paused;
-  document.getElementById('btnPause').classList.toggle('active', paused);
+  paused = !paused; document.getElementById('btnPause').classList.toggle('active', paused);
 };
-function setSpeed(s, btnId) {
-  speed = s; paused = false;
-  document.getElementById('btnPause').classList.remove('active');
-  ['btnSpeed1','btnSpeed3','btnSpeed8'].forEach(id => document.getElementById(id).classList.remove('active'));
-  document.getElementById(btnId).classList.add('active');
+function setSpeed(s, id) {
+  speed = s; paused = false; document.getElementById('btnPause').classList.remove('active');
+  ['btnSpeed1','btnSpeed3','btnSpeed8'].forEach(i => document.getElementById(i).classList.remove('active'));
+  document.getElementById(id).classList.add('active');
 }
 document.getElementById('btnSpeed1').onclick = () => setSpeed(1, 'btnSpeed1');
 document.getElementById('btnSpeed3').onclick = () => setSpeed(3, 'btnSpeed3');
 document.getElementById('btnSpeed8').onclick = () => setSpeed(8, 'btnSpeed8');
-
 document.getElementById('btnNotify').onclick = async () => {
-  if (!('Notification' in window)) {
-    alert('Tvůj prohlížeč nepodporuje systémové notifikace.');
-    return;
-  }
-  const perm = await Notification.requestPermission();
-  if (perm === 'granted') {
-    document.getElementById('btnNotify').textContent = 'Notifikace zapnuty';
+  if ('Notification' in window) {
+    const p = await Notification.requestPermission();
+    if (p === 'granted') document.getElementById('btnNotify').textContent = 'Notifikace OK';
   }
 };
-
 document.getElementById('btnReset').onclick = () => {
-  if (!confirm('Opravdu chceš začít s novou vesnicí?')) return;
-  localStorage.removeItem(SAVE_KEY);
-  state = createInitialState();
-  renderUI();
+  if (!confirm('Začít s novou vesnicí?')) return;
+  localStorage.removeItem(SAVE_KEY); state = createInitialState(); renderUI();
 };
 
-simulateOffline();
 renderUI();
-
-let tickAcc = 0;
-let saveAcc = 0;
+let tickAcc = 0, saveAcc = 0;
 function loop() {
   if (!paused) {
     tickAcc += speed;
-    if (tickAcc >= 25) {
-      stepSimulation(5 * (tickAcc / 25));
-      tickAcc = 0;
-      renderUI();
-    }
-    saveAcc++;
-    if (saveAcc >= 180) {
-      saveState();
-      saveAcc = 0;
-    }
+    if (tickAcc >= 25) { stepSimulation(5 * (tickAcc / 25)); tickAcc = 0; renderUI(); }
+    saveAcc++; if (saveAcc >= 180) { saveState(); saveAcc = 0; }
   }
   drawVillage();
   requestAnimationFrame(loop);
