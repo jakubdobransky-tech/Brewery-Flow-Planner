@@ -1,854 +1,1709 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
-<meta charset="UTF-8">
-<title>Brewery Flow Planner v5.1</title>
-
-<style>
-body {
-    font-family: Arial, sans-serif;
-    background:#eef2f5;
-    color:#333;
-    margin:20px;
-}
-
-.header-container {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-h1 {
-    color:#704000;
-    margin: 0;
-}
-
-.header-buttons {
-    display: flex;
-    gap: 8px;
-}
-
-h2 {
-    border-bottom:2px solid #ddd;
-    padding-bottom:5px;
-    margin-top: 0;
-}
-
-h3 {
-    margin-bottom: 5px;
-    color: #555;
-    font-size: 15px;
-}
-
-.container {
-    display:grid;
-    grid-template-columns:380px 1fr;
-    gap:20px;
-}
-
-.card {
-    background:white;
-    padding:20px;
-    border-radius:12px;
-    margin-bottom:20px;
-    box-shadow:0 2px 8px rgba(0,0,0,.15);
-}
-
-input, select {
-    width:100%;
-    padding:8px;
-    margin-top:5px;
-    box-sizing: border-box;
-}
-
-label {
-    display:block;
-    margin-top:12px;
-    font-size: 14px;
-}
-
-.sub-label {
-    font-size: 12px;
-    color: #666;
-    margin-top: 2px;
-}
-
-button {
-    padding:10px 14px;
-    background:#8b5a00;
-    color:white;
-    border:0;
-    border-radius:8px;
-    cursor:pointer;
-    font-weight: bold;
-    font-size: 13px;
-    transition: background 0.2s;
-}
-
-button:hover {
-    background:#6d4600;
-}
-
-button.btn-default {
-    background:#2e7d32;
-}
-
-button.btn-default:hover {
-    background:#1b5e20;
-}
-
-button.btn-reset {
-    background:#666;
-}
-
-button.btn-reset:hover {
-    background:#444;
-}
-
-.toast {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    background: #2e7d32;
-    color: white;
-    padding: 12px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-    display: none;
-    z-index: 1000;
-}
-
-.grid {
-    display:grid;
-    grid-template-columns:repeat(3,1fr);
-    gap:15px;
-}
-
-.grid-2col {
-    display:grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.metric {
-    text-align:center;
-}
-
-.value {
-    font-size:26px;
-    font-weight:bold;
-    color:#8b5a00;
-}
-
-.value-small {
-    font-size:16px;
-    font-weight:bold;
-    color:#8b5a00;
-    margin-top: 5px;
-}
-
-.bar {
-    height:25px;
-    background:#ddd;
-    border-radius:15px;
-    overflow:hidden;
-}
-
-.fill {
-    height:100%;
-    width:0%;
-    background:#c88700;
-    transition: width 0.3s, background 0.3s;
-}
-
-.small {
-    font-size:14px;
-    color:#666;
-}
-
-table {
-    width:100%;
-    border-collapse:collapse;
-}
-
-td,th {
-    border-bottom:1px solid #ddd;
-    padding:8px;
-    text-align: left;
-}
-
-.tag-capex {
-    background: #e3f2fd;
-    color: #0d47a1;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: bold;
-}
-</style>
-</head>
-
-<body>
-
-<div class="header-container">
-    <div>
-        <h1>🍺 Brewery Flow Planner v5.1</h1>
-        <p style="margin: 5px 0 0 0;">Packaging CO₂ & Process Edition</p>
-    </div>
-    <div class="header-buttons">
-        <button onclick="saveData()">💾 Uložit stav</button>
-        <button class="btn-default" onclick="saveAsDefault()">📌 Nastavit jako mé výchozí</button>
-        <button class="btn-reset" onclick="resetData()">🔄 Obnovit výchozí</button>
-    </div>
-</div>
-
-<div id="toast" class="toast"></div>
-
-<div class="container">
-
-<div>
-
-<!-- VÝROBA -->
-<div class="card">
-    <h2>Výroba & Sortiment</h2>
-
-    <label>
-        Velikost varny (l)
-        <input id="brewerySize" type="number" value="180">
-    </label>
-
-    <label>
-        Várky týdně
-        <input id="batches" type="number" value="4">
-    </label>
-
-    <label>
-        Podíl svrchně kvašených piv (Ale, IPA, Stout) %
-        <input id="aleRatio" type="number" min="0" max="100" value="70">
-    </label>
-    <div class="sub-label" id="lagerRatioLabel">Spodně kvašená (Ležáky): 30 %</div>
-
-    <label>
-        Účinnost varny %
-        <input id="efficiency" type="number" value="85">
-    </label>
-
-    <label>
-        Výrobní ztráty %
-        <input id="loss" type="number" value="8">
-    </label>
-</div>
-
-<!-- TANKY A KVAŠENÍ -->
-<div class="card">
-    <h2>Tanky & Režim Kvašení</h2>
-
-    <label>
-        Fermentační tanky (CKT) - ks
-        <input id="fermenters" type="number" value="5">
-    </label>
-
-    <label>
-        Ležácké tanky - ks
-        <input id="brightTanks" type="number" value="4">
-    </label>
-
-    <label>
-        Objem jednoho tanku (l)
-        <input id="tankVolume" type="number" value="200">
-    </label>
-
-    <label>
-        Hlavní fermentace (dny)
-        <input id="fermentation" type="number" value="7">
-    </label>
-
-    <label>
-        Doba ležení (dny) - pouze ležáky
-        <input id="maturation" type="number" value="14">
-    </label>
-
-    <label>
-        Cold Crash (dny) - pouze svrchní piva (v CKT)
-        <input id="coldCrash" type="number" value="2">
-    </label>
-</div>
-
-<!-- OBALY A ROZLOŽENÍ -->
-<div class="card">
-    <h2>Obaly & Plnění</h2>
-    
-    <h3>Procentuální rozložení vystaveného piva (%)</h3>
-    <div class="grid-2col">
-        <label>PET 1,0 l (%)<input id="pet1Share" type="number" value="30"></label>
-        <label>PET 1,5 l (%)<input id="pet15Share" type="number" value="20"></label>
-        <label>KEG 30 l (%)<input id="keg30Share" type="number" value="30"></label>
-        <label>KEG 50 l (%)<input id="keg50Share" type="number" value="20"></label>
-    </div>
-    <div class="sub-label" id="packageShareWarning"></div>
-
-    <h3>Nákupní ceny obalů (Kč/ks)</h3>
-    <div class="grid-2col">
-        <label>PET 1,0 l (Kč)<input id="pet1Price" type="number" step="0.1" value="6.6"></label>
-        <label>PET 1,5 l (Kč)<input id="pet15Price" type="number" step="0.1" value="7.5"></label>
-        <label>KEG 30 l (Kč)<input id="keg30Price" type="number" value="1400"></label>
-        <label>KEG 50 l (Kč)<input id="keg50Price" type="number" value="1500"></label>
-    </div>
-
-    <h3>Spotřeba CO₂ při plnění</h3>
-    <div class="grid-2col">
-        <label>PET plnění (g CO₂ / l)<input id="petCo2Dose" type="number" step="0.5" value="5.0"></label>
-        <label>KEG plnění (g CO₂ / l)<input id="kegCo2Dose" type="number" step="0.5" value="8.0"></label>
-    </div>
-    <div class="sub-label">Spotřeba na předfuk, tlakování a protitlak při plnění (výchozí: PET ~5g/l, KEG ~8g/l).</div>
-
-    <h3>Technologie plnění & CAPEX</h3>
-    <label>Počet plnicích hlaviček PET (iTap)
-        <input id="petHeads" type="number" value="2">
-    </label>
-
-    <label>Investice do PET stáčecí linky (Kč)
-        <input id="petTechCapex" type="number" value="15000">
-    </label>
-
-    <label>Investice do Myčky & Plničky KEGů (Kč)
-        <input id="kegTechCapex" type="number" value="140000">
-    </label>
-</div>
-
-<!-- SUROVINY -->
-<div class="card">
-    <h2>Suroviny & Výrobní CO₂</h2>
-    
-    <h3>Dávkování ve výrobě (kg/hl)</h3>
-    <div class="grid-2col">
-        <label>Slad (kg/hl)<input id="maltDose" type="number" step="0.1" value="20"></label>
-        <label>Chmel (kg/hl)<input id="hopsDose" type="number" step="0.05" value="0.6"></label>
-        <label>Kvasnice (kg/hl)<input id="yeastDose" type="number" step="0.005" value="0.05"></label>
-        <label>CO₂ výroba/sycení (kg/hl)<input id="co2Dose" type="number" step="0.1" value="0.8"></label>
-    </div>
-
-    <h3>Ceny surovin a CO₂ (Kč/kg)</h3>
-    <div class="grid-2col">
-        <label>Slad (Kč/kg)<input id="maltPrice" type="number" value="25"></label>
-        <label>Chmel (Kč/kg)<input id="hopsPrice" type="number" value="600"></label>
-        <label>Kvasnice (Kč/kg)<input id="yeastPrice" type="number" value="5000"></label>
-        <label>CO₂ (Kč/kg)<input id="co2Price" type="number" value="40"></label>
-    </div>
-</div>
-
-<!-- PERSONÁL -->
-<div class="card">
-    <h2>Personál & Mzdy</h2>
-
-    <label>Počet zaměstnanců<input id="workers" type="number" value="1"></label>
-    <label>Pracovní doba h/týden<input id="workHours" type="number" value="37.5"></label>
-    <label>Směny<input id="shifts" type="number" value="1"></label>
-    <label>Využitelnost %<input id="availability" type="number" value="95"></label>
-    <label>Hodinová sazba Kč/h<input id="salary" type="number" value="350"></label>
-</div>
-
-<!-- MÉDIA A CHLAZENÍ -->
-<div class="card">
-    <h2>Média & Glykolové Chlazení</h2>
-
-    <h3>Voda</h3>
-    <label>Voda l/l piva<input id="waterRatio" type="number" value="7"></label>
-    <label>CIP cyklů / měsíc<input id="cipCycles" type="number" value="25"></label>
-    <label>Voda CIP litrů<input id="cipWater" type="number" value="50"></label>
-
-    <h3>Elektřina a Glykol</h3>
-    <label>Cena elektřiny Kč/kWh<input id="electricPrice" type="number" value="5"></label>
-    <label>Příkon varny (kW)<input id="brewPower" type="number" value="18"></label>
-    <label>Doba varu h/měsíc<input id="brewHours" type="number" value="25"></label>
-    <label>Výkon chladicího agregátu (kW)<input id="coolerPower" type="number" value="20"></label>
-</div>
-
-</div>
-
-
-<div>
-
-<div class="grid">
-    <div class="card metric">
-        Produkce / měsíc
-        <div class="value" id="production">-</div>
-    </div>
-
-    <div class="card metric">
-        Náklad / litr
-        <div class="value" id="cost">-</div>
-    </div>
-
-    <div class="card metric">
-        Potřeba tanků
-        <div class="value-small" id="tankResult">-</div>
-    </div>
-</div>
-
-
-<div class="card">
-    <h2>Kapacita výroby & Úzká hrdla</h2>
-
-    <p>Varna</p>
-    <div class="bar"><div class="fill" id="brewBar"></div></div>
-    <p id="brewText"></p>
-
-    <p>Tanky (CKT & Ležácké)</p>
-    <div class="bar"><div class="fill" id="tankBar"></div></div>
-    <p id="tankText"></p>
-
-    <p>Chladicí agregát (Zátěž při špičce chlazení mladiny + tanků)</p>
-    <div class="bar"><div class="fill" id="coolerBar"></div></div>
-    <p id="coolerText"></p>
-
-    <p>Personál (Vaření + Stáčení obalů + Sanitace)</p>
-    <div class="bar"><div class="fill" id="workerBar"></div></div>
-    <p id="workerText"></p>
-</div>
-
-
-<div class="card">
-    <h2>Potřeba obalového materiálu & Čas plnění / měsíc</h2>
-    <table>
-        <tr>
-            <th>Obal</th>
-            <th>Podíl</th>
-            <th>Množství</th>
-            <th>Čas plnění</th>
-            <th>Náklad obalů</th>
-        </tr>
-        <tr>
-            <td><b>PET 1,0 l</b></td>
-            <td id="pet1ShareTd"></td>
-            <td id="pet1PcsTd"></td>
-            <td id="pet1TimeTd"></td>
-            <td id="pet1CostTd"></td>
-        </tr>
-        <tr>
-            <td><b>PET 1,5 l</b></td>
-            <td id="pet15ShareTd"></td>
-            <td id="pet15PcsTd"></td>
-            <td id="pet15TimeTd"></td>
-            <td id="pet15CostTd"></td>
-        </tr>
-        <tr>
-            <td><b>KEG 30 l</b> <span class="tag-capex">Vratný</span></td>
-            <td id="keg30ShareTd"></td>
-            <td id="keg30PcsTd"></td>
-            <td id="keg30TimeTd"></td>
-            <td id="keg30CostTd"></td>
-        </tr>
-        <tr>
-            <td><b>KEG 50 l</b> <span class="tag-capex">Vratný</span></td>
-            <td id="keg50ShareTd"></td>
-            <td id="keg50PcsTd"></td>
-            <td id="keg50TimeTd"></td>
-            <td id="keg50CostTd"></td>
-        </tr>
-    </table>
-    <div style="margin-top:10px; font-size:13px; color:#555;" id="packagingTimeSummary"></div>
-</div>
-
-
-<div class="card">
-    <h2>Média a Spotřeba Chlazení</h2>
-    <table>
-        <tr>
-            <th>Množství</th>
-            <th>Detail spotřeby</th>
-            <th>Náklad</th>
-        </tr>
-        <tr>
-            <td><b>Voda</b></td>
-            <td id="waterResult"></td>
-            <td id="waterCost"></td>
-        </tr>
-        <tr>
-            <td><b>Elektřina celkem</b></td>
-            <td id="electricResult"></td>
-            <td id="electricCost"></td>
-        </tr>
-        <tr>
-            <td><b>Chlazení (Glykol)</b></td>
-            <td id="coolerResult"></td>
-            <td id="coolerCostDetail"></td>
-        </tr>
-    </table>
-</div>
-
-
-<div class="card">
-    <h2>Ekonomika & Rozpad nákladů</h2>
-    <p id="economy"></p>
-</div>
-
-
-<div class="card">
-    <h2>Analýza & Doporučení</h2>
-    <p id="recommendation"></p>
-</div>
-
-</div>
-
-</div>
-
-
-<script>
-const STORAGE_KEY = "brewery_planner_data_v5_1";
-const STORAGE_DEFAULT_KEY = "brewery_planner_defaults_v5_1";
-
-function v(id){
-    return Number(document.getElementById(id).value);
-}
-
-function money(x){
-    return x.toFixed(0) + " Kč";
-}
-
-function showToast(msg){
-    let toast = document.getElementById("toast");
-    toast.innerHTML = msg;
-    toast.style.display = "block";
-    setTimeout(() => { toast.style.display = "none"; }, 2500);
-}
-
-function calculate(){
-
-    /* =========================
-       VÝROBA A SORTIMENT
-    ========================= */
-    let batch = v("brewerySize");
-    let batches = v("batches");
-    let weekly = batch * batches;
-    let monthly = weekly * 4.33;
-
-    let productionAfterLoss = monthly * (1 - v("loss") / 100);
-    document.getElementById("production").innerHTML = productionAfterLoss.toFixed(0) + " l";
-
-    let aleRatio = Math.min(100, Math.max(0, v("aleRatio")));
-    let lagerRatio = 100 - aleRatio;
-    document.getElementById("lagerRatioLabel").innerText = `Spodně kvašená (Ležáky): ${lagerRatio.toFixed(0)} %`;
-
-    let aleProd = productionAfterLoss * (aleRatio / 100);
-    let lagerProd = productionAfterLoss * (lagerRatio / 100);
-
-    /* =========================
-       TANKY & DOKONČOVÁNÍ
-    ========================= */
-    let tankVolume = v("tankVolume");
-    let fermDays = v("fermentation");
-    let matDays = v("maturation");
-    let coldCrashDays = v("coldCrash");
-
-    let aleCktDays = fermDays + coldCrashDays;
-    let aleFermNeed = (aleProd * (aleCktDays / 30)) / tankVolume;
-    let lagerFermNeed = (lagerProd * (fermDays / 30)) / tankVolume;
-
-    let fermNeed = Math.ceil(aleFermNeed + lagerFermNeed);
-    let matNeed = Math.ceil((lagerProd * (matDays / 30)) / tankVolume);
-
-    document.getElementById("tankResult").innerHTML = `Ferm (CKT): ${fermNeed} ks<br>Ležácké: ${matNeed} ks`;
-
-    let availFerm = v("fermenters");
-    let availMat = v("brightTanks");
-
-    let fermLoad = availFerm > 0 ? (fermNeed / availFerm) * 100 : 0;
-    let matLoad = availMat > 0 ? (matNeed / availMat) * 100 : 0;
-
-    let overallTankLoad = Math.max(fermLoad, matLoad);
-    setBar("tankBar", overallTankLoad);
-
-    document.getElementById("tankText").innerHTML = 
-        `CKT (Ferm+Crash): ${fermLoad.toFixed(0)} % (${fermNeed}/${availFerm} ks) | Ležácké: ${matLoad.toFixed(0)} % (${matNeed}/${availMat} ks)`;
-
-    /* =========================
-       VARNA
-    ========================= */
-    let brewCapacity = (batches / 15) * 100;
-    setBar("brewBar", brewCapacity);
-    document.getElementById("brewText").innerHTML = brewCapacity.toFixed(0) + " % využití";
-
-    /* =========================
-       OBALY, ČAS PLNĚNÍ A CO2 OBALY
-    ========================= */
-    let pet1Share = v("pet1Share");
-    let pet15Share = v("pet15Share");
-    let keg30Share = v("keg30Share");
-    let keg50Share = v("keg50Share");
-
-    let totalPkgShare = pet1Share + pet15Share + keg30Share + keg50Share;
-    let warnEl = document.getElementById("packageShareWarning");
-    if(totalPkgShare !== 100) {
-        warnEl.innerText = `⚠ Součet podílů obalů je ${totalPkgShare} % (měl by být 100 %).`;
-        warnEl.style.color = "red";
-    } else {
-        warnEl.innerText = "✓ Součet podílů obalů je 100 %.";
-        warnEl.style.color = "green";
-    }
-
-    let pet1Vol = productionAfterLoss * (pet1Share / 100);
-    let pet15Vol = productionAfterLoss * (pet15Share / 100);
-    let keg30Vol = productionAfterLoss * (keg30Share / 100);
-    let keg50Vol = productionAfterLoss * (keg50Share / 100);
-
-    let totalPetVol = pet1Vol + pet15Vol;
-    let totalKegVol = keg30Vol + keg50Vol;
-
-    let pet1Pcs = Math.ceil(pet1Vol / 1.0);
-    let pet15Pcs = Math.ceil(pet15Vol / 1.5);
-    let keg30Pcs = Math.ceil(keg30Vol / 30.0);
-    let keg50Pcs = Math.ceil(keg50Vol / 50.0);
-
-    // Čas plnění
-    let petHeads = Math.max(1, v("petHeads"));
-    let petSpeedLiterPerHour = petHeads * 60;
-
-    let pet1Hours = pet1Vol / petSpeedLiterPerHour;
-    let pet15Hours = pet15Vol / petSpeedLiterPerHour;
-    let keg30Hours = keg30Pcs * 0.1;
-    let keg50Hours = keg50Pcs * 0.1;
-
-    let totalPackagingHours = pet1Hours + pet15Hours + keg30Hours + keg50Hours;
-
-    // Spotřeba CO2 v obalovém hospodářství
-    let petCo2Kg = (totalPetVol * v("petCo2Dose")) / 1000;
-    let kegCo2Kg = (totalKegVol * v("kegCo2Dose")) / 1000;
-    let packagingCo2Kg = petCo2Kg + kegCo2Kg;
-
-    let pet1Cost = pet1Pcs * v("pet1Price");
-    let pet15Cost = pet15Pcs * v("pet15Price");
-    let monthlyOpexPackaging = pet1Cost + pet15Cost;
-
-    // CAPEX
-    let keg30Investment = keg30Pcs * v("keg30Price");
-    let keg50Investment = keg50Pcs * v("keg50Price");
-    let totalKegCapex = keg30Investment + keg50Investment;
-    let packagingTechCapex = v("petTechCapex") + v("kegTechCapex");
-    let totalPackagingCapex = totalKegCapex + packagingTechCapex;
-
-    document.getElementById("pet1ShareTd").innerText = pet1Share + " % (" + pet1Vol.toFixed(0) + " l)";
-    document.getElementById("pet1PcsTd").innerText = pet1Pcs + " ks";
-    document.getElementById("pet1TimeTd").innerText = pet1Hours.toFixed(1) + " h";
-    document.getElementById("pet1CostTd").innerText = money(pet1Cost);
-
-    document.getElementById("pet15ShareTd").innerText = pet15Share + " % (" + pet15Vol.toFixed(0) + " l)";
-    document.getElementById("pet15PcsTd").innerText = pet15Pcs + " ks";
-    document.getElementById("pet15TimeTd").innerText = pet15Hours.toFixed(1) + " h";
-    document.getElementById("pet15CostTd").innerText = money(pet15Cost);
-
-    document.getElementById("keg30ShareTd").innerText = keg30Share + " % (" + keg30Vol.toFixed(0) + " l)";
-    document.getElementById("keg30PcsTd").innerText = keg30Pcs + " ks";
-    document.getElementById("keg30TimeTd").innerText = keg30Hours.toFixed(1) + " h";
-    document.getElementById("keg30CostTd").innerText = money(keg30Investment) + " (keg)";
-
-    document.getElementById("keg50ShareTd").innerText = keg50Share + " % (" + keg50Vol.toFixed(0) + " l)";
-    document.getElementById("keg50PcsTd").innerText = keg50Pcs + " ks";
-    document.getElementById("keg50TimeTd").innerText = keg50Hours.toFixed(1) + " h";
-    document.getElementById("keg50CostTd").innerText = money(keg50Investment) + " (keg)";
-
-    document.getElementById("packagingTimeSummary").innerHTML = 
-        `⏱ Měsíční čas plnění: <b>${totalPackagingHours.toFixed(1)} hodin</b> | 💨 Spotřeba CO₂ při plnění: <b>${packagingCo2Kg.toFixed(1)} kg</b> (PET: ${petCo2Kg.toFixed(1)} kg, KEG: ${kegCo2Kg.toFixed(1)} kg).`;
-
-    /* =========================
-       PERSONÁL A MZDY
-    ========================= */
-    let weeklyBrewingHours = batches > 0 ? 11 + (batches - 1) * 5 : 0;
-    let monthlyBrewingHours = weeklyBrewingHours * 4.33;
-    let requiredMonthlyHours = monthlyBrewingHours + totalPackagingHours;
-
-    let totalContractedHours = v("workers") * v("workHours") * 4.33;
-    let availableMonthlyHours = totalContractedHours * v("shifts") * (v("availability") / 100);
-    
-    let workerLoad = availableMonthlyHours > 0 ? (requiredMonthlyHours / availableMonthlyHours) * 100 : 0;
-
-    setBar("workerBar", workerLoad);
-    document.getElementById("workerText").innerHTML = 
-        `${workerLoad.toFixed(0)} % využití (potřeba ${requiredMonthlyHours.toFixed(0)} h / kapacity ${availableMonthlyHours.toFixed(0)} h)`;
-
-    let laborCost = totalContractedHours * v("salary");
-
-    /* =========================
-       CHLAZENÍ A GLYKOL
-    ========================= */
-    let prodHl = productionAfterLoss / 100;
-    let aleHl = aleProd / 100;
-    let lagerHl = lagerProd / 100;
-
-    let wortKnockoutPeakKw = batches > 0 ? (batch * 4.186 * 10) / (0.75 * 3600) : 0;
-    let activeTanks = fermNeed + matNeed;
-    let baseTankCoolingKw = activeTanks * 0.35 + 2.0;
-
-    let peakCoolingDemandKw = wortKnockoutPeakKw + baseTankCoolingKw;
-    let coolerPower = v("coolerPower");
-    let coolerLoad = coolerPower > 0 ? (peakCoolingDemandKw / coolerPower) * 100 : 0;
-
-    setBar("coolerBar", coolerLoad);
-    document.getElementById("coolerText").innerHTML = 
-        `Špičková potřeba: ${peakCoolingDemandKw.toFixed(1)} kW | Instalováno: ${coolerPower} kW (${coolerLoad.toFixed(0)} % zátěž při knock-outu)`;
-
-    let wortCoolingKwh = prodHl * 3.8;
-    let lagerCoolingKwh = lagerHl * 15.0;
-    let aleCoolingKwh = aleHl * (4.0 + (coldCrashDays * 1.5));
-
-    let baseEnergyKwh = wortCoolingKwh + lagerCoolingKwh + aleCoolingKwh;
-    let totalCoolingKwh = baseEnergyKwh * 1.20;
-
-    let coolingCost = totalCoolingKwh * v("electricPrice");
-
-    /* =========================
-       VODA & ELEKTŘINA
-    ========================= */
-    let water = (productionAfterLoss * v("waterRatio") / 1000) + (v("cipCycles") * v("cipWater") / 1000);
-    let waterCost = water * 80;
-
-    document.getElementById("waterResult").innerHTML = water.toFixed(1) + " m³";
-    document.getElementById("waterCost").innerHTML = money(waterCost);
-
-    let brewEnergy = v("brewPower") * v("brewHours");
-    let pumpPackingEnergy = 500;
-    let electricity = brewEnergy + totalCoolingKwh + pumpPackingEnergy;
-    let electricityCost = electricity * v("electricPrice");
-
-    document.getElementById("electricResult").innerHTML = electricity.toFixed(0) + " kWh";
-    document.getElementById("electricCost").innerHTML = money(electricityCost);
-
-    document.getElementById("coolerResult").innerHTML = `${totalCoolingKwh.toFixed(0)} kWh`;
-    document.getElementById("coolerCostDetail").innerHTML = money(coolingCost);
-
-    /* =========================
-       SUROVINY A CELKOVÉ CO2
-    ========================= */
-    let maltKg = prodHl * v("maltDose");
-    let maltCost = maltKg * v("maltPrice");
-
-    let hopsKg = prodHl * v("hopsDose");
-    let hopsCost = hopsKg * v("hopsPrice");
-
-    let yeastKg = prodHl * v("yeastDose");
-    let yeastCost = yeastKg * v("yeastPrice");
-
-    let brewCo2Kg = prodHl * v("co2Dose");
-    let totalCo2Kg = brewCo2Kg + packagingCo2Kg;
-    let totalCo2Cost = totalCo2Kg * v("co2Price");
-
-    /* =========================
-       EKONOMIKA
-    ========================= */
-    let totalMonthlyCost = maltCost + hopsCost + yeastCost + totalCo2Cost + waterCost + electricityCost + laborCost + monthlyOpexPackaging;
-    let costPerLiter = totalMonthlyCost / productionAfterLoss;
-
-    document.getElementById("cost").innerHTML = costPerLiter.toFixed(2) + " Kč/l";
-
-    document.getElementById("economy").innerHTML = `
-    Slad (${maltKg.toFixed(0)} kg): ${money(maltCost)}<br>
-    Chmel (${hopsKg.toFixed(1)} kg): ${money(hopsCost)}<br>
-    Kvasnice (${yeastKg.toFixed(2)} kg): ${money(yeastCost)}<br>
-    CO₂ celkem (${totalCo2Kg.toFixed(1)} kg — výroba: ${brewCo2Kg.toFixed(0)} kg, stáčení: ${packagingCo2Kg.toFixed(1)} kg): ${money(totalCo2Cost)}<br>
-    Voda: ${money(waterCost)}<br>
-    Elektřina (Varna + Provoz): ${money((brewEnergy + pumpPackingEnergy) * v("electricPrice"))}<br>
-    Chlazení (Glykol agregát): ${money(coolingCost)}<br>
-    Spotřební obaly (PET 1l + 1,5l): ${money(monthlyOpexPackaging)}<br>
-    Práce týmu (${v("workers")} zam. / ${totalContractedHours.toFixed(0)} h fondu): ${money(laborCost)}<br><br>
-    <b>Měsíční provozní náklady celkem (OPEX): ${money(totalMonthlyCost)}</b><br>
-    <b>Náklad na 1 litr piva: ${costPerLiter.toFixed(2)} Kč/l</b>
-    <hr style="border:0; border-top: 1px solid #ccc; margin: 10px 0;">
-    <b>Celková investice do obalového hospodářství (CAPEX): ${money(totalPackagingCapex)}</b><br>
-    <span style="font-size: 13px; color: #555;">
-    • Vratné sudy (KEG 30l & 50l): ${money(totalKegCapex)}<br>
-    • Stáčecí technologie (PET plnička + KEG myčka/plnička): ${money(packagingTechCapex)}
-    </span>
-    `;
-
-    /* =========================
-       DOPORUČENÍ & ANALÝZA
-    ========================= */
-    let text = "";
-    if (fermLoad > 90) text += "⚠ CKT tanky jsou na hranici kapacity (zohledněna fermentace i Cold Crash).<br>";
-    if (matLoad > 90 && lagerRatio > 0) text += "⚠ Ležácké tanky jsou úzké místo pro plánovaný objem ležáků.<br>";
-    if (coolerLoad > 100) text += "⚠ Chladicí agregát nestačí kryt špičkový odběr při stočení mladiny a kvašení! Zvýšte kW chladiče.<br>";
-    if (workerLoad > 100) text += "⚠ Personál nestačí na plánovaný objem prací (přetížení nad 100 %). Je potřeba navýšit úvazky nebo zaměstnance.<br>";
-    if (totalPkgShare !== 100) text += "⚠ Zkontrolujte procentuální rozložení obalů – součet neodpovídá 100 %.<br>";
-    if (text === "") text = "✓ Kapacita tanků, chlazení, spotřeba CO₂, stáčení obalů i personálu je v normě.";
-
-    document.getElementById("recommendation").innerHTML = text;
-}
-
-function setBar(id, value){
-    let el = document.getElementById(id);
-    if(value > 100) value = 100;
-    el.style.width = value + "%";
-
-    if(value < 80) el.style.background = "#4caf50";
-    else if(value < 100) el.style.background = "#ff9800";
-    else el.style.background = "#f44336";
-}
-
-/* =========================
-   UKLÁDÁNÍ A VÝCHOZÍ HODNOTY
-========================= */
-function getFormData(){
-    let inputs = document.querySelectorAll("input, select");
-    let data = {};
-    inputs.forEach(input => { data[input.id] = input.value; });
-    return data;
-}
-
-function applyFormData(data){
-    Object.keys(data).forEach(id => {
-        let el = document.getElementById(id);
-        if(el) el.value = data[id];
-    });
-}
-
-function saveData(){
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(getFormData()));
-    showToast("💾 Běžný stav byl uložen!");
-}
-
-function saveAsDefault(){
-    let data = getFormData();
-    localStorage.setItem(STORAGE_DEFAULT_KEY, JSON.stringify(data));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    showToast("📌 Aktuální hodnoty byly nastaveny jako Vaše NOVÉ VÝCHOZÍ!");
-}
-
-function loadData(){
-    let saved = localStorage.getItem(STORAGE_KEY);
-    let customDefaults = localStorage.getItem(STORAGE_DEFAULT_KEY);
-    
-    if(saved){
-        applyFormData(JSON.parse(saved));
-    } else if(customDefaults){
-        applyFormData(JSON.parse(customDefaults));
-    }
-}
-
-function resetData(){
-    let customDefaults = localStorage.getItem(STORAGE_DEFAULT_KEY);
-    
-    if(confirm("Chcete obnovit výchozí hodnoty?")){
-        if(customDefaults){
-            applyFormData(JSON.parse(customDefaults));
-            saveData();
-            calculate();
-            showToast("🔄 Obnovena Vaše vlastní výchozí data!");
-        } else {
-            localStorage.removeItem(STORAGE_KEY);
-            location.reload();
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kronika Vesnice — Pozdně středověký pixel-art simulátor</title>
+    <!-- Načtení pixelového a dobového patkového písma -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --wood-dark: #1f140d;
+            --wood-mid: #3a2618;
+            --wood-light: #5c3d28;
+            --gold: #d4a44d;
+            --gold-bright: #f2cb72;
+            --parchment: #e8d8b7;
+            --ink: #2b1d12;
         }
-    }
-}
 
-document.querySelectorAll("input, select").forEach(x => {
-    x.addEventListener("input", calculate);
-    x.addEventListener("change", calculate);
-});
+        * { box-sizing: border-box; }
 
-loadData();
-calculate();
+        body {
+            background-color: #160f0b;
+            background-image: radial-gradient(circle at 50% 15%, #2b1d13 0%, #120c08 100%);
+            color: var(--parchment);
+            font-family: 'Lora', Georgia, serif;
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
 
-</script>
+        .font-title { font-family: 'Cinzel', Georgia, serif; }
+        .font-pixel { font-family: 'Silkscreen', monospace; }
+
+        canvas {
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .wood-panel {
+            background: linear-gradient(180deg, #3a2618 0%, #24170f 100%);
+            border: 3px solid #5e3f27;
+            box-shadow: inset 0 0 0 2px #1a110a, 0 8px 24px rgba(0, 0, 0, 0.65);
+        }
+
+        .parchment-panel {
+            background: linear-gradient(160deg, #ede0c4 0%, #dcc89f 100%);
+            color: var(--ink);
+            border: 2px solid #8c6d46;
+            box-shadow: inset 0 0 25px rgba(107, 79, 43, 0.25);
+        }
+
+        .medieval-btn {
+            background: linear-gradient(180deg, #634229 0%, #3d2818 100%);
+            border: 2px solid #966f3e;
+            color: #f4e6c8;
+            box-shadow: 0 2px 0 #1f130a;
+            transition: all 0.12s ease;
+            cursor: pointer;
+        }
+        .medieval-btn:hover {
+            background: linear-gradient(180deg, #785032 0%, #4d321e 100%);
+            border-color: var(--gold-bright);
+            transform: translateY(-1px);
+        }
+        .medieval-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 0 0 #1f130a;
+        }
+        .medieval-btn.active {
+            background: linear-gradient(180deg, #b88936 0%, #7d591d 100%);
+            border-color: #ffe399;
+            color: #1b1109;
+            font-weight: bold;
+        }
+
+        .action-btn {
+            border: 2px solid #593e25;
+            transition: all 0.15s ease;
+            cursor: pointer;
+            font-family: 'Lora', serif;
+            font-weight: 600;
+        }
+        .action-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+        .action-btn:active { transform: translateY(1px); }
+
+        .custom-scroll::-webkit-scrollbar { width: 8px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #cbb68e; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #6e4e2e; border-radius: 4px; border: 1px solid #4a331d; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #52381f; }
+
+        .canvas-frame {
+            border: 4px solid #6b492c;
+            box-shadow: inset 0 0 0 2px #1a110a, 0 10px 30px rgba(0, 0, 0, 0.8);
+            background-color: #1a110a;
+            aspect-ratio: 16 / 10;
+            position: relative;
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4 flex flex-col items-center">
+
+    <!-- Horní lišta -->
+    <header class="w-full max-w-[1440px] wood-panel rounded-xl px-3 sm:px-5 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Název -->
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-[#24170f] border-2 border-[#d4a44d] flex items-center justify-center text-xl shadow-inner">
+                🏰
+            </div>
+            <div>
+                <h1 class="font-title text-lg sm:text-xl font-bold text-[#f2cb72] leading-tight tracking-wide">
+                    Kronika Vesnice
+                </h1>
+                <p class="text-[11px] text-[#cbb692] leading-none">
+                    Pozdně středověký simulátor · Učení &amp; Technologie
+                </p>
+            </div>
+        </div>
+
+        <!-- Čas a fáze dne -->
+        <div class="flex items-center gap-2 sm:gap-4 bg-[#1a110b] border border-[#5c3d28] rounded-lg px-3 py-1.5">
+            <div class="text-center">
+                <div class="text-[10px] uppercase tracking-wider text-[#b59d78]">Den</div>
+                <div id="ui-day" class="font-pixel text-sm text-[#f2cb72]">1</div>
+            </div>
+            <div class="w-px h-7 bg-[#4a3221]"></div>
+            <div class="text-center min-w-[54px]">
+                <div class="text-[10px] uppercase tracking-wider text-[#b59d78]">Čas</div>
+                <div id="ui-time" class="font-pixel text-sm text-[#f5e7c8]">07:00</div>
+            </div>
+            <div class="w-px h-7 bg-[#4a3221]"></div>
+            <div class="flex items-center gap-1.5 min-w-[92px]">
+                <span id="ui-phase-icon" class="text-base">🌅</span>
+                <span id="ui-phase" class="text-xs sm:text-sm font-semibold text-[#e8d8b7]">Ráno</span>
+            </div>
+        </div>
+
+        <!-- Zásoby vesnice -->
+        <div class="hidden xl:flex items-center gap-3 bg-[#1a110b] border border-[#5c3d28] rounded-lg px-3 py-1.5 text-xs">
+            <span title="Zásoba obilí">🌾 <b id="res-grain" class="font-pixel text-[#e8c668]">15</b></span>
+            <span title="Kované nástroje">🔨 <b id="res-tools" class="font-pixel text-[#d1d5db]">4</b></span>
+            <span title="Sudy piva">🍺 <b id="res-beer" class="font-pixel text-[#e69f45]">6</b></span>
+        </div>
+
+        <!-- Ovládání rychlosti, zvuku a resetu -->
+        <div class="flex items-center gap-1.5">
+            <button data-speed="0" class="speed-btn medieval-btn rounded-md px-2.5 py-1 text-xs font-pixel" title="Pozastavit">⏸</button>
+            <button data-speed="1" class="speed-btn medieval-btn active rounded-md px-2.5 py-1 text-xs font-pixel" title="Normální rychlost">1x</button>
+            <button data-speed="2" class="speed-btn medieval-btn rounded-md px-2.5 py-1 text-xs font-pixel" title="Dvojnásobná rychlost">2x</button>
+            <button data-speed="4" class="speed-btn medieval-btn rounded-md px-2.5 py-1 text-xs font-pixel" title="Čtyřnásobná rychlost">4x</button>
+            <div class="w-px h-6 bg-[#5c3d28] mx-0.5"></div>
+            <button id="btn-sound" class="medieval-btn rounded-md px-2.5 py-1 text-xs" title="Zapnout/vypnout zvuk">
+                <span id="sound-icon">🔊</span>
+            </button>
+            <button id="btn-reset" class="medieval-btn rounded-md px-2.5 py-1 text-xs" title="Resetovat uloženou vesnici">
+                ↺
+            </button>
+        </div>
+    </header>
+
+    <!-- Hlavní herní plocha -->
+    <main class="w-full max-w-[1440px] flex flex-col lg:flex-row gap-3 items-stretch">
+
+        <!-- Levá část: Pixel-art plátno -->
+        <section class="w-full lg:flex-1 flex flex-col">
+            <div class="canvas-frame rounded-xl overflow-hidden w-full">
+                <canvas id="villageCanvas"></canvas>
+                <div id="hover-tooltip" class="hidden pointer-events-none absolute bg-[#1e140d]/95 border border-[#d4a44d] text-[#f5e7c8] px-2 py-1 rounded text-xs font-pixel shadow-lg z-10 whitespace-nowrap"></div>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#b59d78] px-1">
+                <span>💡 Klikni na vesničana pro jeho detail a naučené váhy akcí. Pokrok se ukládá automaticky.</span>
+                <span id="village-stats" class="font-pixel text-[11px] text-[#d4a44d]">Obyvatel: 7 · Interakcí: 0 · Objevů: 0/9</span>
+            </div>
+        </section>
+
+        <!-- Pravý panel: Postava / Technologie / Kronika -->
+        <aside class="w-full lg:w-[390px] xl:w-[410px] wood-panel rounded-xl p-2.5 flex flex-col min-h-[460px] lg:max-h-[670px]">
+            <!-- Záložky -->
+            <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+                <button id="tab-character" class="medieval-btn active rounded-lg py-2 text-xs sm:text-sm font-title font-bold flex items-center justify-center gap-1">
+                    <span>👤</span> Postava
+                </button>
+                <button id="tab-tech" class="medieval-btn rounded-lg py-2 text-xs sm:text-sm font-title font-bold flex items-center justify-center gap-1">
+                    <span>⚒️</span> Rozvoj
+                </button>
+                <button id="tab-chronicle" class="medieval-btn rounded-lg py-2 text-xs sm:text-sm font-title font-bold flex items-center justify-center gap-1">
+                    <span>📜</span> Kronika
+                    <span id="chronicle-badge" class="bg-[#8b2b1d] text-[#ffe9c2] text-[10px] font-pixel px-1 py-0.2 rounded-full hidden">0</span>
+                </button>
+            </div>
+
+            <!-- 1. Záložka: POSTAVA -->
+            <div id="panel-character" class="parchment-panel rounded-lg p-3 flex-1 overflow-y-auto custom-scroll flex flex-col gap-3">
+                <div id="no-selection" class="flex-1 flex flex-col items-center justify-center text-center py-8 px-4 opacity-80">
+                    <div class="text-4xl mb-2">🧭</div>
+                    <h3 class="font-title font-bold text-base text-[#3d2817] mb-1">Nikdo není vybrán</h3>
+                    <p class="text-sm text-[#593e26]">
+                        Klepni na některého ze 7 obyvatel přímo na mapě, abys viděl jeho náladu, vztahy i naučené váhy akcí.
+                    </p>
+                </div>
+
+                <div id="character-detail" class="hidden flex-col gap-3">
+                    <!-- Hlavička -->
+                    <div class="flex items-center gap-3 pb-2 border-b border-[#a6895e]">
+                        <canvas id="portraitCanvas" width="48" height="48" class="w-12 h-12 rounded-lg border-2 border-[#5c3d28] bg-[#c7b084] shrink-0" style="width:48px;height:48px;"></canvas>
+                        <div class="min-w-0 flex-1">
+                            <h2 id="char-name" class="font-title text-lg font-bold text-[#2b1a0e] truncate">Rychtář Václav</h2>
+                            <div class="flex items-center gap-2 text-xs text-[#614529]">
+                                <span id="char-role" class="font-semibold">Rychtář</span>
+                                <span>·</span>
+                                <span id="char-trait" class="italic">starostlivý</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Činnost a myšlenka -->
+                    <div class="bg-[#d7c299]/70 border border-[#a6895e] rounded-lg p-2.5">
+                        <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-[#66492c] font-bold mb-1">
+                            <span>Aktuální činnost</span>
+                            <span id="char-location" class="normal-case font-normal italic">Na náměstí</span>
+                        </div>
+                        <p id="char-activity" class="text-sm font-semibold text-[#2b1a0e] mb-1.5">Dohlíží na pořádek</p>
+                        <p id="char-thought" class="text-xs italic text-[#4d351e] border-l-2 border-[#8c6239] pl-2">„Snad bude dobrý rok.“</p>
+                    </div>
+
+                    <!-- Potřeby -->
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-[#e3d2ae] border border-[#a6895e] rounded-md p-1.5">
+                            <div class="text-[10px] uppercase text-[#66492c] font-bold">Nálada</div>
+                            <div id="char-mood-val" class="font-pixel text-xs text-[#2b1a0e] my-0.5">75%</div>
+                            <div class="w-full h-1.5 bg-[#bfa87e] rounded-full overflow-hidden">
+                                <div id="char-mood-bar" class="h-full bg-emerald-600 transition-all duration-300" style="width:75%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-[#e3d2ae] border border-[#a6895e] rounded-md p-1.5">
+                            <div class="text-[10px] uppercase text-[#66492c] font-bold">Energie</div>
+                            <div id="char-energy-val" class="font-pixel text-xs text-[#2b1a0e] my-0.5">80%</div>
+                            <div class="w-full h-1.5 bg-[#bfa87e] rounded-full overflow-hidden">
+                                <div id="char-energy-bar" class="h-full bg-amber-600 transition-all duration-300" style="width:80%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-[#e3d2ae] border border-[#a6895e] rounded-md p-1.5">
+                            <div class="text-[10px] uppercase text-[#66492c] font-bold">Sytost</div>
+                            <div id="char-hunger-val" class="font-pixel text-xs text-[#2b1a0e] my-0.5">70%</div>
+                            <div class="w-full h-1.5 bg-[#bfa87e] rounded-full overflow-hidden">
+                                <div id="char-hunger-bar" class="h-full bg-sky-700 transition-all duration-300" style="width:70%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Naučené váhy akcí (Utility AI) -->
+                    <div class="bg-[#e3d2ae]/70 border border-[#a6895e] rounded-lg p-2">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] uppercase tracking-wider text-[#66492c] font-bold">🧠 Naučené váhy akcí</span>
+                            <span class="text-[10px] text-[#66492c] italic">mění se zkušeností</span>
+                        </div>
+                        <div id="char-weights" class="flex flex-col gap-1"></div>
+                    </div>
+
+                    <!-- Zásah kronikáře -->
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-[#66492c] font-bold mb-1.5">Zásah kronikáře</div>
+                        <div class="grid grid-cols-1 gap-1.5">
+                            <button id="act-praise" class="action-btn rounded-md px-3 py-1.5 text-xs bg-[#c7dbb8] text-[#1f3b17] border-[#4b6e3c] flex items-center justify-between">
+                                <span>✨ Pochválit a povzbudit</span>
+                                <span class="text-[10px] opacity-80">+Nálada</span>
+                            </button>
+                            <button id="act-gossip" class="action-btn rounded-md px-3 py-1.5 text-xs bg-[#e3cfa2] text-[#4a3210] border-[#8c662e] flex items-center justify-between">
+                                <span>🗣️ Vyprávět vesnický drb</span>
+                                <span class="text-[10px] opacity-80">±Vztahy</span>
+                            </button>
+                            <button id="act-quarrel" class="action-btn rounded-md px-3 py-1.5 text-xs bg-[#e0b8b0] text-[#541910] border-[#8a3a2d] flex items-center justify-between">
+                                <span>⚡ Vyvolat svár</span>
+                                <span class="text-[10px] opacity-80">−Vztah</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vztahy -->
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-[#66492c] font-bold mb-1.5">Vztahy k ostatním</div>
+                        <div id="char-relations" class="flex flex-col gap-1.5"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Záložka: ROZVOJ & TECHNOLOGIE -->
+            <div id="panel-tech" class="hidden parchment-panel rounded-lg p-3 flex-1 overflow-y-auto custom-scroll flex flex-col gap-3">
+                <div class="border-b border-[#a6895e] pb-1.5">
+                    <h3 class="font-title font-bold text-sm text-[#2b1a0e]">Technologický rozvoj vsi</h3>
+                    <p class="text-[11px] text-[#5c4024]">
+                        Prací vesničanů a sdílením znalostí v krčmě se odemykají nové objevy. Každá úroveň mění mapu i efektivitu!
+                    </p>
+                </div>
+
+                <!-- Zásoby kompaktně -->
+                <div class="grid grid-cols-3 gap-2 text-center bg-[#d7c299]/60 border border-[#a6895e] rounded-lg p-2 text-xs">
+                    <div>🌾 <b id="res-grain-panel" class="font-pixel">15</b><div class="text-[10px] text-[#614529]">Obilí</div></div>
+                    <div>🔨 <b id="res-tools-panel" class="font-pixel">4</b><div class="text-[10px] text-[#614529]">Nástroje</div></div>
+                    <div>🍺 <b id="res-beer-panel" class="font-pixel">6</b><div class="text-[10px] text-[#614529]">Pivo</div></div>
+                </div>
+
+                <!-- Karty oborů -->
+                <div id="tech-list" class="flex flex-col gap-2.5"></div>
+            </div>
+
+            <!-- 3. Záložka: KRONIKA -->
+            <div id="panel-chronicle" class="hidden parchment-panel rounded-lg p-3 flex-1 overflow-y-auto custom-scroll flex flex-col gap-2">
+                <div class="flex items-center justify-between border-b border-[#a6895e] pb-1.5 mb-1">
+                    <h3 class="font-title font-bold text-sm text-[#2b1a0e]">Zápisy z vesnice</h3>
+                    <span class="text-[11px] text-[#66492c] italic">Nejnovější nahoře</span>
+                </div>
+                <div id="chronicle-list" class="flex flex-col gap-2"></div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Modální potvrzení resetu (bez confirm()) -->
+    <div id="reset-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+        <div class="wood-panel rounded-xl max-w-sm w-full p-4 text-center">
+            <h3 class="font-title text-lg font-bold text-[#f2cb72] mb-2">Resetovat kroniku?</h3>
+            <p class="text-sm text-[#e8d8b7] mb-4">
+                Smaže se uložený postup, všechny objevené technologie i naučené návyky vesničanů.
+            </p>
+            <div class="flex items-center justify-center gap-2">
+                <button id="reset-cancel" class="medieval-btn rounded-lg px-4 py-1.5 text-sm">Zrušit</button>
+                <button id="reset-confirm" class="action-btn rounded-lg px-4 py-1.5 text-sm bg-[#8b2b1d] text-[#ffe9c2] border-[#c4513d]">Smazat a začít znovu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plovoucí oznámení (toast) -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-[#261810] border-2 border-[#d4a44d] text-[#f5e7c8] px-4 py-2 rounded-lg text-sm shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        // ============================================================
+        // 1. KONFIGURACE A STAV SVĚTA
+        // ============================================================
+        const SAVE_KEY = 'kronika_vesnice_save_v1';
+        const WORLD_W = 480;
+        const WORLD_H = 300;
+
+        const canvas = document.getElementById('villageCanvas');
+        const ctx = canvas.getContext('2d');
+        const portraitCanvas = document.getElementById('portraitCanvas');
+        const pCtx = portraitCanvas.getContext('2d');
+
+        canvas.width = WORLD_W;
+        canvas.height = WORLD_H;
+        ctx.imageSmoothingEnabled = false;
+        pCtx.imageSmoothingEnabled = false;
+
+        let gameSpeed = 1;
+        let soundEnabled = true;
+        let day = 1;
+        let timeOfDay = 7 * 60; // 07:00
+        let selectedVillagerId = 'vaclav';
+        let totalInteractions = 0;
+        let unreadChronicle = 0;
+        let activeTab = 'character';
+        let animationTick = 0;
+        let lastFrameTime = performance.now();
+        let saveTimer = 0;
+
+        // Zásoby vesnice
+        let resources = {
+            grain: 15,
+            tools: 4,
+            beer: 6
+        };
+
+        // Technologický strom (3 obory × 3 úrovně)
+        const TECH_DEFS = {
+            farming: {
+                name: 'Zemědělství',
+                icon: '🌾',
+                color: '#8f6b24',
+                levels: [
+                    { name: 'Těžký pluh', req: 100, desc: 'Rychlejší sklizeň a rozšíření pole.' },
+                    { name: 'Trojpolní systém', req: 220, desc: 'Větší úroda obilí, méně hladu ve vsi.' },
+                    { name: 'Bohaté sýpky', req: 380, desc: 'Plné pole a vysoká sytost všech obyvatel.' }
+                ]
+            },
+            smithy: {
+                name: 'Kovářství',
+                icon: '🔨',
+                color: '#6b473a',
+                levels: [
+                    { name: 'Kvalitní podkovy', req: 100, desc: 'Silnější oheň v peci a lepší nástroje.' },
+                    { name: 'Vodní měch', req: 220, desc: 'Vyšší produkce nástrojů pro sedláka.' },
+                    { name: 'Mistrovská výheň', req: 380, desc: 'Kovárna kvete a zrychluje práci celé vsi.' }
+                ]
+            },
+            brewing: {
+                name: 'Pivovarnictví',
+                icon: '🍺',
+                color: '#9c6322',
+                levels: [
+                    { name: 'Chmelené pivo', req: 100, desc: 'Zakládá se chmelnice u krčmy.' },
+                    { name: 'Pivní sklep', req: 220, desc: 'Lepší nálada a živější večery v krčmě.' },
+                    { name: 'Ležácký cech', req: 380, desc: 'Rychlejší sdílení znalostí mezi vesničany.' }
+                ]
+            }
+        };
+
+        let tech = {
+            farming: { level: 0, xp: 0 },
+            smithy:  { level: 0, xp: 0 },
+            brewing: { level: 0, xp: 0 }
+        };
+
+        // Zvuk přes Web Audio API (bez externích souborů)
+        let audioCtx = null;
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'click') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(320, now + 0.06);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                    osc.start(now); osc.stop(now + 0.07);
+                } else if (type === 'good') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554, now + 0.07);
+                    osc.frequency.setValueAtTime(659, now + 0.14);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now); osc.stop(now + 0.26);
+                } else if (type === 'tech') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(392, now);
+                    osc.frequency.setValueAtTime(523, now + 0.09);
+                    osc.frequency.setValueAtTime(659, now + 0.18);
+                    osc.frequency.setValueAtTime(784, now + 0.27);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now); osc.stop(now + 0.46);
+                } else if (type === 'bad') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(160, now + 0.18);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.21);
+                }
+            } catch (e) {}
+        }
+
+        // ============================================================
+        // 2. BUDOVY, MÍSTA A DEKORACE
+        // ============================================================
+        const locations = {
+            well:      { name: 'U studny na náměstí', x: 240, y: 152 },
+            tavern:    { name: 'Krčma „U Zlatého džbánu“', x: 145, y: 118 },
+            smithy:    { name: 'Kovárna', x: 332, y: 112 },
+            bailiff:   { name: 'Chalupa rychtáře', x: 162, y: 214 },
+            herbalist: { name: 'Bylinkářčina chýše', x: 64,  y: 204 },
+            farm:      { name: 'Selská usedlost a pole', x: 378, y: 214 },
+            chapel:    { name: 'Kaplička sv. Václava', x: 240, y: 66 },
+            hops:      { name: 'Chmelnice u krčmy', x: 56, y: 112 },
+            bridge:    { name: 'U potůčku na můstku', x: 108, y: 154 }
+        };
+
+        const buildings = [
+            { id: 'chapel', name: 'Kaplička sv. Václava', x: 218, y: 22, w: 44, h: 40, roof: '#6b4735', wall: '#d8cfb8', trim: '#593c28', doorX: 236, doorY: 46, windows: [{x: 224, y: 38}, {x: 249, y: 38}], type: 'chapel' },
+            { id: 'tavern', name: 'Krčma „U Zlatého džbánu“', x: 102, y: 66, w: 84, h: 46, roof: '#7a3326', wall: '#ccb894', trim: '#4f321e', doorX: 138, doorY: 94, windows: [{x: 110, y: 84}, {x: 122, y: 84}, {x: 158, y: 84}, {x: 170, y: 84}], type: 'tavern' },
+            { id: 'smithy', name: 'Kovárna', x: 298, y: 64, w: 68, h: 42, roof: '#4a4340', wall: '#b8aa97', trim: '#382a20', doorX: 325, doorY: 88, windows: [{x: 306, y: 82}, {x: 348, y: 82}], type: 'smithy' },
+            { id: 'herbalist', name: 'Bylinkářčina chýše', x: 32, y: 162, w: 56, h: 38, roof: '#526337', wall: '#c7b89c', trim: '#473322', doorX: 54, doorY: 184, windows: [{x: 40, y: 176}, {x: 72, y: 176}], type: 'cottage' },
+            { id: 'bailiff', name: 'Chalupa rychtáře', x: 124, y: 218, w: 72, h: 42, roof: '#6e4527', wall: '#d6c6a5', trim: '#472c18', doorX: 154, doorY: 242, windows: [{x: 134, y: 234}, {x: 174, y: 234}], type: 'cottage' },
+            { id: 'farm', name: 'Selská usedlost', x: 326, y: 166, w: 74, h: 42, roof: '#8f6934', wall: '#c9b99b', trim: '#4f3520', doorX: 356, doorY: 190, windows: [{x: 336, y: 182}, {x: 378, y: 182}], type: 'farm' }
+        ];
+
+        const lanterns = [
+            {x: 145, y: 112}, {x: 240, y: 134}, {x: 240, y: 172},
+            {x: 328, y: 108}, {x: 160, y: 216}, {x: 240, y: 64}
+        ];
+
+        const trees = [
+            {x: 24, y: 38, s: 1.1}, {x: 62, y: 28, s: 0.9}, {x: 84, y: 48, s: 0.8},
+            {x: 190, y: 28, s: 0.9}, {x: 288, y: 26, s: 1.0}, {x: 392, y: 34, s: 1.15},
+            {x: 432, y: 54, s: 1.0}, {x: 454, y: 112, s: 0.95}, {x: 452, y: 256, s: 1.1},
+            {x: 416, y: 278, s: 0.9}, {x: 288, y: 272, s: 1.0}, {x: 222, y: 268, s: 0.9},
+            {x: 78, y: 270, s: 1.0}, {x: 26, y: 256, s: 1.1}, {x: 18, y: 118, s: 0.85}
+        ];
+
+        const bushes = [
+            {x: 104, y: 120}, {x: 184, y: 118}, {x: 292, y: 108}, {x: 374, y: 108},
+            {x: 92, y: 204}, {x: 122, y: 258}, {x: 206, y: 256}, {x: 408, y: 208},
+            {x: 204, y: 60}, {x: 276, y: 60}
+        ];
+
+        // ============================================================
+        // 3. 7 VESNIČANŮ (VČETNĚ SLÁDKA) + UTILITY AI VÁHY
+        // ============================================================
+        const ACTION_LABELS = {
+            work:       'Práce v oboru',
+            tavern:     'Návštěva krčmy',
+            socialize:  'Povídání u studny',
+            visitSmith: 'Pomoc u kovárny',
+            rest:       'Odpočinek doma'
+        };
+
+        function createDefaultVillagers() {
+            const list = [
+                {
+                    id: 'vaclav', name: 'Rychtář Václav', shortName: 'Václav',
+                    role: 'Rychtář', trait: 'starostlivý',
+                    x: 230, y: 148, home: 'bailiff', work: 'well', techField: 'farming',
+                    colors: { cloak: '#2c4a70', tunic: '#41699c', hat: '#1e324d', skin: '#f0c8a0' },
+                    hatStyle: 'cap', energy: 85, mood: 78, hunger: 75,
+                    thought: '„Pořádek na návsi je základ spokojené vsi.“',
+                    activity: 'Dohlíží na pořádek u studny', icon: '📜'
+                },
+                {
+                    id: 'ondrej', name: 'Kovář Ondřej', shortName: 'Ondřej',
+                    role: 'Kovář', trait: 'pracovitý bručoun',
+                    x: 332, y: 122, home: 'smithy', work: 'smithy', techField: 'smithy',
+                    colors: { cloak: '#47362c', tunic: '#6e3429', hat: '#2b221e', skin: '#e6b892' },
+                    hatStyle: 'bandana', energy: 74, mood: 64, hunger: 68,
+                    thought: '„Zase někdo ztupil pluh o kamení.“',
+                    activity: 'Kuje podkovy u výhně', icon: '🔨'
+                },
+                {
+                    id: 'beta', name: 'Krčmářka Běta', shortName: 'Běta',
+                    role: 'Krčmářka', trait: 'upovídaná',
+                    x: 145, y: 126, home: 'tavern', work: 'tavern', techField: 'brewing',
+                    colors: { cloak: '#8a3c32', tunic: '#b85a4a', hat: '#e8dcc5', skin: '#f2ccb0' },
+                    hatStyle: 'wimple', energy: 82, mood: 85, hunger: 80,
+                    thought: '„Dnes večer bude v krčmě jistě živo!“',
+                    activity: 'Chystá džbány před krčmou', icon: '🍺'
+                },
+                {
+                    id: 'manka', name: 'Bylinkářka Manka', shortName: 'Manka',
+                    role: 'Bylinkářka', trait: 'tichá a moudrá',
+                    x: 70, y: 208, home: 'herbalist', work: 'herbalist', techField: 'farming',
+                    colors: { cloak: '#355939', tunic: '#4d7a51', hat: '#785a3a', skin: '#edd0b7' },
+                    hatStyle: 'hood', energy: 78, mood: 72, hunger: 76,
+                    thought: '„Řebříček je po ránu nejúčinnější.“',
+                    activity: 'Sbírá byliny u chýše', icon: '🌿'
+                },
+                {
+                    id: 'jira', name: 'Sedlák Jíra', shortName: 'Jíra',
+                    role: 'Sedlák', trait: 'dobrák',
+                    x: 382, y: 222, home: 'farm', work: 'farm', techField: 'farming',
+                    colors: { cloak: '#6b5332', tunic: '#947647', hat: '#c9a959', skin: '#e8ba92' },
+                    hatStyle: 'straw', energy: 68, mood: 70, hunger: 62,
+                    thought: '„Kéž by nám kovář ukul lepší radlici.“',
+                    activity: 'Obchází pole se žitem', icon: '🌾'
+                },
+                {
+                    id: 'matej', name: 'Sládek Matěj', shortName: 'Matěj',
+                    role: 'Sládek', trait: 'veselý odborník',
+                    x: 68, y: 120, home: 'tavern', work: 'hops', techField: 'brewing',
+                    colors: { cloak: '#7d5622', tunic: '#a87832', hat: '#4a3118', skin: '#f5d2b8' },
+                    hatStyle: 'cap', energy: 86, mood: 88, hunger: 78,
+                    thought: '„Dobrý chmel dělá poctivé pivo.“',
+                    activity: 'Stará se o chmelnici u krčmy', icon: '🍻'
+                },
+                {
+                    id: 'horymir', name: 'Tulák Horymír', shortName: 'Horymír',
+                    role: 'Tulák', trait: 'záhadný',
+                    x: 112, y: 158, home: 'tavern', work: 'bridge', techField: 'smithy',
+                    colors: { cloak: '#3f4542', tunic: '#5d635f', hat: '#2c302e', skin: '#e3b996' },
+                    hatStyle: 'hood', energy: 75, mood: 66, hunger: 60,
+                    thought: '„Za kopcem se šeptá o nových řemeslech...“',
+                    activity: 'Odpočívá na můstku', icon: '🗝️'
+                }
+            ];
+
+            list.forEach(v => {
+                v.targetX = v.x;
+                v.targetY = v.y;
+                v.speed = 19 + Math.random() * 7;
+                v.waitTimer = 1 + Math.random() * 2.5;
+                v.facing = 1;
+                v.walkFrame = 0;
+                v.bubbleIcon = null;
+                v.bubbleTimer = 0;
+                v.interactCooldown = 2 + Math.random() * 3;
+                v.currentAction = 'work';
+                // Váhy akcí (Utility AI): upravují se podle úspěchu
+                v.weights = {
+                    work: v.role === 'Kovář' || v.role === 'Sedlák' ? 1.25 : 1.0,
+                    tavern: v.role === 'Krčmářka' || v.role === 'Sládek' ? 1.2 : 0.95,
+                    socialize: v.role === 'Rychtář' ? 1.2 : 1.0,
+                    visitSmith: v.role === 'Sedlák' ? 1.1 : 0.75,
+                    rest: 0.9
+                };
+                v.relations = {};
+                list.forEach(other => {
+                    if (other.id !== v.id) {
+                        let base = 15 + Math.floor(Math.random() * 30);
+                        if ((v.id === 'beta' && other.id === 'matej') || (v.id === 'matej' && other.id === 'beta')) base = 68;
+                        if ((v.id === 'ondrej' && other.id === 'horymir') || (v.id === 'horymir' && other.id === 'ondrej')) base = -15;
+                        if ((v.id === 'vaclav' && other.id === 'jira') || (v.id === 'jira' && other.id === 'vaclav')) base = 45;
+                        v.relations[other.id] = base;
+                    }
+                });
+            });
+            return list;
+        }
+
+        let villagers = createDefaultVillagers();
+        let chronicleEntries = [];
+
+        // ============================================================
+        // 4. UKLÁDÁNÍ A NAČÍTÁNÍ (LOCALSTORAGE)
+        // ============================================================
+        function saveGame() {
+            try {
+                const payload = {
+                    day, timeOfDay, totalInteractions, resources, tech,
+                    chronicleEntries: chronicleEntries.slice(0, 40),
+                    villagers: villagers.map(v => ({
+                        id: v.id, x: v.x, y: v.y,
+                        energy: v.energy, mood: v.mood, hunger: v.hunger,
+                        weights: v.weights, relations: v.relations,
+                        thought: v.thought, activity: v.activity
+                    }))
+                };
+                localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+        }
+
+        function loadGame() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (!raw) return false;
+                const data = JSON.parse(raw);
+                if (!data || !data.tech) return false;
+
+                day = data.day || 1;
+                timeOfDay = typeof data.timeOfDay === 'number' ? data.timeOfDay : 7 * 60;
+                totalInteractions = data.totalInteractions || 0;
+                if (data.resources) resources = data.resources;
+                if (data.tech) tech = data.tech;
+                if (Array.isArray(data.chronicleEntries)) chronicleEntries = data.chronicleEntries;
+
+                if (Array.isArray(data.villagers)) {
+                    data.villagers.forEach(saved => {
+                        const target = villagers.find(v => v.id === saved.id);
+                        if (target) {
+                            target.x = saved.x ?? target.x;
+                            target.y = saved.y ?? target.y;
+                            target.targetX = target.x;
+                            target.targetY = target.y;
+                            target.energy = saved.energy ?? target.energy;
+                            target.mood = saved.mood ?? target.mood;
+                            target.hunger = saved.hunger ?? target.hunger;
+                            if (saved.weights) target.weights = Object.assign(target.weights, saved.weights);
+                            if (saved.relations) target.relations = Object.assign(target.relations, saved.relations);
+                            if (saved.thought) target.thought = saved.thought;
+                            if (saved.activity) target.activity = saved.activity;
+                        }
+                    });
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function resetGame() {
+            localStorage.removeItem(SAVE_KEY);
+            day = 1;
+            timeOfDay = 7 * 60;
+            totalInteractions = 0;
+            resources = { grain: 15, tools: 4, beer: 6 };
+            tech = {
+                farming: { level: 0, xp: 0 },
+                smithy:  { level: 0, xp: 0 },
+                brewing: { level: 0, xp: 0 }
+            };
+            villagers = createDefaultVillagers();
+            chronicleEntries = [];
+            selectedVillagerId = 'vaclav';
+            addChronicle('Kronika byla založena nanovo. Vesnice začíná svůj první den.', 'info');
+            updateAllUI();
+            showToast('Vesnice byla resetována.');
+        }
+
+        // ============================================================
+        // 5. POMOCNÉ FUNKCE & KRONIKA
+        // ============================================================
+        function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
+        function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+        function formatGameTime(minutes) {
+            const h = Math.floor(minutes / 60) % 24;
+            const m = Math.floor(minutes % 60);
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function getDayPhase(minutes) {
+            const h = minutes / 60;
+            if (h >= 5 && h < 11) return { name: 'Ráno', icon: '🌅', key: 'morning' };
+            if (h >= 11 && h < 17) return { name: 'Poledne', icon: '☀️', key: 'day' };
+            if (h >= 17 && h < 21) return { name: 'Večer', icon: '🌇', key: 'evening' };
+            return { name: 'Noc', icon: '🌙', key: 'night' };
+        }
+
+        function getTotalUnlockedTechs() {
+            return tech.farming.level + tech.smithy.level + tech.brewing.level;
+        }
+
+        function addChronicle(text, type = 'info') {
+            chronicleEntries.unshift({ day, time: formatGameTime(timeOfDay), text, type });
+            if (chronicleEntries.length > 50) chronicleEntries.pop();
+
+            if (activeTab !== 'chronicle') {
+                unreadChronicle++;
+                const badge = document.getElementById('chronicle-badge');
+                badge.textContent = unreadChronicle > 9 ? '9+' : unreadChronicle;
+                badge.classList.remove('hidden');
+            }
+            renderChronicle();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.add('opacity-0'), 2600);
+        }
+
+        function setBubble(v, icon, dur = 2.6) {
+            v.bubbleIcon = icon;
+            v.bubbleTimer = dur;
+        }
+
+        function addTechXP(field, amount, sourceVillager) {
+            const state = tech[field];
+            const def = TECH_DEFS[field];
+            if (!state || !def || state.level >= def.levels.length) return;
+
+            state.xp += amount;
+            const currentGoal = def.levels[state.level];
+            if (state.xp >= currentGoal.req) {
+                state.xp -= currentGoal.req;
+                state.level++;
+                playSound('tech');
+                addChronicle(
+                    `🎉 NOVÝ OBJEV (${def.name} ${state.level}. úroveň): ${currentGoal.name}! ${currentGoal.desc}`,
+                    'tech'
+                );
+                showToast(`Objev: ${currentGoal.name}!`);
+                // Zlepšení nálady všem ve vsi
+                villagers.forEach(v => {
+                    v.mood = clamp(v.mood + 10, 0, 100);
+                    setBubble(v, '⭐', 3.0);
+                });
+                if (sourceVillager) {
+                    sourceVillager.weights.work = clamp(sourceVillager.weights.work + 0.15, 0.3, 2.5);
+                }
+                renderTechPanel();
+                saveGame();
+            }
+        }
+
+        // ============================================================
+        // 6. VLASTNÍ UČENÍ POSTAV (UTILITY AI) & INTERAKCE
+        // ============================================================
+        function reinforceWeight(v, actionKey, rewardDelta) {
+            if (typeof v.weights[actionKey] !== 'number') return;
+            v.weights[actionKey] = clamp(v.weights[actionKey] + rewardDelta, 0.3, 2.5);
+        }
+
+        function chooseNextAction(v, phaseKey) {
+            if (phaseKey === 'night') {
+                return 'rest';
+            }
+
+            // Vypočítáme skóre každé akce podle aktuálních potřeb + naučené váhy
+            const scores = {
+                work:      (v.energy / 100) * 1.15 * v.weights.work,
+                tavern:    ((100 - v.mood) / 100 * 0.8 + (phaseKey === 'evening' ? 0.95 : 0.15)) * v.weights.tavern,
+                socialize: ((100 - v.mood) / 100 * 0.5 + (phaseKey === 'day' ? 0.55 : 0.3)) * v.weights.socialize,
+                visitSmith:(tech.smithy.level >= 0 ? 0.45 : 0.2) * v.weights.visitSmith,
+                rest:      ((100 - v.energy) / 100 * 1.35) * v.weights.rest
+            };
+
+            // Pokud má hlad a je dost obilí/piva, krčma láká víc
+            if (v.hunger < 45) scores.tavern += 0.65;
+
+            let bestAction = 'work';
+            let bestScore = -1;
+            Object.entries(scores).forEach(([key, sc]) => {
+                // drobný šum, aby vesnice působila živě a postavy zkoušely nové věci
+                const noisy = sc + Math.random() * 0.28;
+                if (noisy > bestScore) {
+                    bestScore = noisy;
+                    bestAction = key;
+                }
+            });
+            return bestAction;
+        }
+
+        function applyActionOutcome(v, actionKey) {
+            const farmBonus = 1 + tech.farming.level * 0.35;
+            const smithBonus = 1 + tech.smithy.level * 0.35;
+            const brewBonus = 1 + tech.brewing.level * 0.35;
+
+            if (actionKey === 'work') {
+                if (v.techField === 'farming') {
+                    const gain = (1.1 + (resources.tools > 0 ? 0.5 : 0)) * farmBonus;
+                    resources.grain = Math.min(999, resources.grain + gain);
+                    addTechXP('farming', 9 * farmBonus, v);
+                    reinforceWeight(v, 'work', 0.04);
+                } else if (v.techField === 'smithy') {
+                    resources.tools = Math.min(999, resources.tools + 0.6 * smithBonus);
+                    addTechXP('smithy', 10 * smithBonus, v);
+                    reinforceWeight(v, 'work', 0.04);
+                } else {
+                    resources.beer = Math.min(999, resources.beer + 0.7 * brewBonus);
+                    addTechXP('brewing', 10 * brewBonus, v);
+                    reinforceWeight(v, 'work', 0.04);
+                }
+                v.hunger = clamp(v.hunger - 4, 0, 100);
+                v.energy = clamp(v.energy - 5, 0, 100);
+            } else if (actionKey === 'tavern') {
+                if (resources.beer >= 0.4) {
+                    resources.beer = Math.max(0, resources.beer - 0.35);
+                    v.mood = clamp(v.mood + 10 * brewBonus, 0, 100);
+                    v.hunger = clamp(v.hunger + 12 * farmBonus, 0, 100);
+                    reinforceWeight(v, 'tavern', 0.05);
+                    v.thought = '„Poctivé pivo a dobrá společnost spraví náladu.“';
+                } else {
+                    v.mood = clamp(v.mood - 3, 0, 100);
+                    reinforceWeight(v, 'tavern', -0.04);
+                    v.thought = '„V krčmě už pomalu dochází sudy...“';
+                }
+            } else if (actionKey === 'visitSmith') {
+                if (tech.smithy.level > 0 || v.role === 'Sedlák') {
+                    addTechXP('smithy', 6 * smithBonus, v);
+                    addTechXP('farming', 4 * farmBonus, v);
+                    reinforceWeight(v, 'visitSmith', 0.05);
+                    v.thought = '„S nově nabroušeným nářadím jde práce od ruky.“';
+                }
+            } else if (actionKey === 'socialize') {
+                v.mood = clamp(v.mood + 5, 0, 100);
+                reinforceWeight(v, 'socialize', 0.03);
+            } else if (actionKey === 'rest') {
+                v.energy = clamp(v.energy + 18, 0, 100);
+                if (resources.grain >= 0.3) {
+                    resources.grain = Math.max(0, resources.grain - 0.2);
+                    v.hunger = clamp(v.hunger + 8 * farmBonus, 0, 100);
+                }
+            }
+        }
+
+        function getPlanForAction(v, actionKey) {
+            if (actionKey === 'rest') {
+                return { loc: locations[v.home], act: 'Odpočívá doma', thought: '„Je čas nabrat síly.“' };
+            }
+            if (actionKey === 'tavern') {
+                return { loc: locations.tavern, act: 'Popíjí a debatuje v krčmě', thought: '„Snad se dnes v krčmě dozvím něco nového.“' };
+            }
+            if (actionKey === 'visitSmith') {
+                return { loc: locations.smithy, act: 'Jde pro nářadí ke kováři', thought: '„Lepší železo znamená lepší úrodu.“' };
+            }
+            if (actionKey === 'socialize') {
+                return { loc: locations.well, act: 'Klábosí u studny', thought: '„U studny se vždycky sejdou sousedé.“' };
+            }
+            return { loc: locations[v.work], act: `Pracuje: ${locations[v.work].name}`, thought: '„Poctivá práce vesnici pozvedá.“' };
+        }
+
+        function triggerInteraction(a, b) {
+            totalInteractions++;
+            const relAB = a.relations[b.id];
+            const roll = Math.random();
+            const isTavernMeeting = Math.hypot(a.x - locations.tavern.x, a.y - locations.tavern.y) < 55;
+
+            if (relAB > 20 || (relAB > -5 && roll < 0.72)) {
+                if (isTavernMeeting && Math.random() < 0.65) {
+                    // Sdílení znalostí v krčmě!
+                    const shareBonus = 8 + tech.brewing.level * 4;
+                    addTechXP(a.techField, shareBonus, a);
+                    addTechXP(b.techField, shareBonus * 0.7, b);
+                    reinforceWeight(a, 'tavern', 0.06);
+                    reinforceWeight(b, 'tavern', 0.06);
+                    setBubble(a, '💡', 2.8);
+                    setBubble(b, '💡', 2.8);
+                    addChronicle(
+                        `${a.shortName} a ${b.shortName} si v krčmě vyměnili zkušenosti z oboru (+${shareBonus} pokroku).`,
+                        'gossip'
+                    );
+                } else {
+                    const gain = 4 + Math.floor(Math.random() * 5);
+                    a.relations[b.id] = clamp(a.relations[b.id] + gain, -100, 100);
+                    b.relations[a.id] = clamp(b.relations[a.id] + gain, -100, 100);
+                    a.mood = clamp(a.mood + 5, 0, 100);
+                    b.mood = clamp(b.mood + 5, 0, 100);
+                    reinforceWeight(a, 'socialize', 0.04);
+                    setBubble(a, '❤️', 2.4);
+                    setBubble(b, '❤️', 2.4);
+                    addChronicle(`${a.shortName} a ${b.shortName} si přátelsky popovídali (+${gain} vztah).`, 'good');
+                }
+            } else {
+                const loss = 6 + Math.floor(Math.random() * 7);
+                a.relations[b.id] = clamp(a.relations[b.id] - loss, -100, 100);
+                b.relations[a.id] = clamp(b.relations[a.id] - loss, -100, 100);
+                a.mood = clamp(a.mood - 7, 0, 100);
+                b.mood = clamp(b.mood - 7, 0, 100);
+                reinforceWeight(a, 'socialize', -0.05);
+                setBubble(a, '❗', 2.8);
+                setBubble(b, '❗', 2.8);
+                addChronicle(`Mezi ${a.shortName} a ${b.shortName} došlo k hádce (−${loss} vztah).`, 'bad');
+            }
+
+            if (selectedVillagerId === a.id || selectedVillagerId === b.id) {
+                updateCharacterPanel();
+            }
+        }
+
+        function updateSimulation(dt) {
+            if (gameSpeed === 0) return;
+
+            const simDt = dt * gameSpeed;
+            timeOfDay += simDt * 6; // 1s = 6 herních minut při 1x
+            if (timeOfDay >= 1440) {
+                timeOfDay -= 1440;
+                day++;
+                addChronicle(`Nastalo ráno ${day}. dne. Vesnice se probouzí do nového jitra.`, 'info');
+                saveGame();
+            }
+
+            saveTimer += dt;
+            if (saveTimer > 8) {
+                saveTimer = 0;
+                saveGame();
+            }
+
+            const phase = getDayPhase(timeOfDay);
+
+            villagers.forEach(v => {
+                if (phase.key === 'night') {
+                    v.energy = clamp(v.energy + simDt * 2.2, 0, 100);
+                    v.hunger = clamp(v.hunger - simDt * 0.2, 0, 100);
+                } else {
+                    v.energy = clamp(v.energy - simDt * 0.4, 0, 100);
+                    v.hunger = clamp(v.hunger - simDt * 0.45, 0, 100);
+                }
+
+                if (v.bubbleTimer > 0) {
+                    v.bubbleTimer -= dt;
+                    if (v.bubbleTimer <= 0) v.bubbleIcon = null;
+                }
+                if (v.interactCooldown > 0) v.interactCooldown -= simDt;
+
+                const dx = v.targetX - v.x;
+                const dy = v.targetY - v.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > 2) {
+                    const step = Math.min(dist, v.speed * simDt);
+                    v.x += (dx / dist) * step;
+                    v.y += (dy / dist) * step;
+                    v.facing = dx >= 0 ? 1 : -1;
+                    v.walkFrame += simDt * 8;
+                } else {
+                    v.walkFrame = 0;
+                    v.waitTimer -= simDt;
+                    if (v.waitTimer <= 0) {
+                        // Dokončil předchozí akci -> vyhodnocení a učení
+                        applyActionOutcome(v, v.currentAction);
+                        // Výběr nové akce
+                        const nextAct = chooseNextAction(v, phase.key);
+                        v.currentAction = nextAct;
+                        const plan = getPlanForAction(v, nextAct);
+                        v.targetX = clamp(plan.loc.x + (Math.random() * 44 - 22), 28, WORLD_W - 28);
+                        v.targetY = clamp(plan.loc.y + (Math.random() * 24 - 12), 54, WORLD_H - 26);
+                        v.activity = plan.act;
+                        v.thought = plan.thought;
+                        v.waitTimer = 3.2 + Math.random() * 4.0;
+                        if (nextAct === 'rest' && Math.random() < 0.65) setBubble(v, '💤', 3.0);
+                    }
+                }
+            });
+
+            // Kontrola setkání dvou vesničanů
+            for (let i = 0; i < villagers.length; i++) {
+                for (let j = i + 1; j < villagers.length; j++) {
+                    const a = villagers[i], b = villagers[j];
+                    if (a.interactCooldown <= 0 && b.interactCooldown <= 0) {
+                        if (Math.hypot(a.x - b.x, a.y - b.y) < 22) {
+                            a.interactCooldown = 13 + Math.random() * 7;
+                            b.interactCooldown = 13 + Math.random() * 7;
+                            triggerInteraction(a, b);
+                        }
+                    }
+                }
+            }
+
+            // Aktualizace horní lišty a zásob
+            document.getElementById('ui-day').textContent = day;
+            document.getElementById('ui-time').textContent = formatGameTime(timeOfDay);
+            document.getElementById('ui-phase').textContent = phase.name;
+            document.getElementById('ui-phase-icon').textContent = phase.icon;
+
+            const g = Math.floor(resources.grain), t = Math.floor(resources.tools), b = Math.floor(resources.beer);
+            document.getElementById('res-grain').textContent = g;
+            document.getElementById('res-tools').textContent = t;
+            document.getElementById('res-beer').textContent = b;
+            document.getElementById('res-grain-panel').textContent = g;
+            document.getElementById('res-tools-panel').textContent = t;
+            document.getElementById('res-beer-panel').textContent = b;
+
+            document.getElementById('village-stats').textContent =
+                `Obyvatel: ${villagers.length} · Interakcí: ${totalInteractions} · Objevů: ${getTotalUnlockedTechs()}/9`;
+
+            if (activeTab === 'tech') renderTechPanel();
+        }
+
+        // ============================================================
+        // 7. VYKRESLOVÁNÍ PIXEL-ART SVĚTA (VČ. VIDITELNÝCH ZMĚN TECH)
+        // ============================================================
+        function getNightAmount() {
+            const h = timeOfDay / 60;
+            if (h >= 21 || h < 5) return 0.72;
+            if (h >= 18 && h < 21) return ((h - 18) / 3) * 0.72;
+            if (h >= 5 && h < 8) return ((8 - h) / 3) * 0.72;
+            return 0;
+        }
+
+        function drawGround() {
+            ctx.fillStyle = '#5d8a3f';
+            ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+            for (let y = 0; y < WORLD_H; y += 8) {
+                for (let x = 0; x < WORLD_W; x += 8) {
+                    const hash = (x * 37 + y * 17) % 11;
+                    if (hash === 0) {
+                        ctx.fillStyle = '#527d36';
+                        ctx.fillRect(x, y, 4, 2);
+                    } else if (hash === 4) {
+                        ctx.fillStyle = '#6b9c49';
+                        ctx.fillRect(x + 2, y + 4, 2, 2);
+                    }
+                }
+            }
+
+            // Pole se žitem (zvětšuje se podle úrovně Zemědělství)
+            const farmLvl = tech.farming.level;
+            const rows = 4 + farmLvl;
+            const fieldH = rows * 9 + 6;
+            ctx.fillStyle = '#735733';
+            ctx.fillRect(318, 218, 114, fieldH);
+            for (let row = 0; row < rows; row++) {
+                ctx.fillStyle = row % 2 === 0 ? '#c9a649' : '#b8943a';
+                ctx.fillRect(322, 222 + row * 9, 106, 5);
+                ctx.fillStyle = farmLvl >= 2 ? '#f0d36e' : '#e0c065';
+                for (let col = 0; col < 104; col += 8) {
+                    ctx.fillRect(322 + col, 221 + row * 9, 2, 3);
+                }
+            }
+            ctx.fillStyle = '#6e4a2b';
+            ctx.fillRect(316, 216, 118, 2);
+            ctx.fillRect(316, 218 + fieldH, 118, 2);
+
+            // Chmelnice u krčmy (roste s úrovní Pivovarnictví)
+            const brewLvl = tech.brewing.level;
+            const hopRows = brewLvl > 0 ? 3 : 2;
+            ctx.fillStyle = '#4f3e26';
+            ctx.fillRect(32, 96, 52, hopRows * 11 + 6);
+            for (let hr = 0; hr < hopRows; hr++) {
+                ctx.fillStyle = '#75522f';
+                ctx.fillRect(36, 101 + hr * 11, 44, 2);
+                ctx.fillStyle = '#3c7a36';
+                for (let hc = 38; hc < 78; hc += 7) {
+                    ctx.fillRect(hc, 98 + hr * 11, 5, 6);
+                    if (brewLvl >= 1) {
+                        ctx.fillStyle = '#97c947';
+                        ctx.fillRect(hc + 1, 99 + hr * 11, 2, 2);
+                        ctx.fillStyle = '#3c7a36';
+                    }
+                }
+            }
+
+            // Potůček
+            ctx.fillStyle = '#3b739c';
+            ctx.fillRect(92, 0, 24, WORLD_H);
+            ctx.fillStyle = '#4c8ebf';
+            const waveShift = Math.floor(animationTick * 12) % 16;
+            for (let wy = -16; wy < WORLD_H; wy += 16) {
+                ctx.fillRect(98, wy + waveShift, 3, 6);
+                ctx.fillRect(107, wy + ((waveShift + 8) % 16), 2, 5);
+            }
+            ctx.fillStyle = '#7a694e';
+            ctx.fillRect(90, 0, 2, WORLD_H);
+            ctx.fillRect(116, 0, 2, WORLD_H);
+
+            // Cesty
+            ctx.fillStyle = '#bfa278';
+            ctx.fillRect(46, 146, 390, 20);
+            ctx.fillRect(230, 58, 20, 198);
+            ctx.fillRect(136, 108, 18, 42);
+            ctx.fillRect(320, 104, 18, 44);
+            ctx.fillRect(150, 164, 18, 56);
+            ctx.fillRect(354, 164, 18, 54);
+
+            // Náměstí
+            ctx.fillStyle = '#c9ad82';
+            ctx.fillRect(204, 126, 72, 54);
+            ctx.fillStyle = '#ad9166';
+            ctx.fillRect(204, 126, 72, 2);
+            ctx.fillRect(204, 178, 72, 2);
+
+            // Můstek
+            ctx.fillStyle = '#6e4a2b';
+            ctx.fillRect(86, 144, 36, 24);
+            ctx.fillStyle = '#875c38';
+            for (let bx = 88; bx < 120; bx += 5) ctx.fillRect(bx, 146, 3, 20);
+            ctx.fillStyle = '#472d18';
+            ctx.fillRect(86, 142, 36, 3);
+            ctx.fillRect(86, 166, 36, 3);
+        }
+
+        function drawWell() {
+            const x = 232, y = 144;
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.fillRect(x - 2, y + 12, 20, 6);
+            ctx.fillStyle = '#7c7e80';
+            ctx.fillRect(x, y + 4, 16, 10);
+            ctx.fillStyle = '#5e6061';
+            ctx.fillRect(x, y + 10, 16, 4);
+            ctx.fillStyle = '#2d628c';
+            ctx.fillRect(x + 2, y + 5, 12, 4);
+            ctx.fillStyle = '#5c3c24';
+            ctx.fillRect(x + 1, y - 6, 2, 11);
+            ctx.fillRect(x + 13, y - 6, 2, 11);
+            ctx.fillStyle = '#7a3326';
+            ctx.fillRect(x - 2, y - 10, 20, 6);
+            ctx.fillStyle = '#964232';
+            ctx.fillRect(x, y - 12, 16, 2);
+        }
+
+        function drawBuilding(b, nightAmt) {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.fillRect(b.x + 4, b.y + b.h - 4, b.w, 8);
+            ctx.fillStyle = b.wall;
+            ctx.fillRect(b.x, b.y + 18, b.w, b.h - 18);
+            ctx.fillStyle = b.trim;
+            ctx.fillRect(b.x, b.y + 18, b.w, 2);
+            ctx.fillRect(b.x, b.y + b.h - 2, b.w, 2);
+            ctx.fillRect(b.x, b.y + 18, 2, b.h - 18);
+            ctx.fillRect(b.x + b.w - 2, b.y + 18, 2, b.h - 18);
+
+            ctx.fillStyle = b.roof;
+            ctx.fillRect(b.x - 3, b.y + 6, b.w + 6, 14);
+            ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, 6);
+            ctx.fillStyle = 'rgba(255,255,255,0.14)';
+            ctx.fillRect(b.x + 4, b.y + 3, b.w - 8, 2);
+
+            if (b.type === 'chapel') {
+                ctx.fillStyle = '#d8cfb8';
+                ctx.fillRect(b.x + 16, b.y - 10, 12, 16);
+                ctx.fillStyle = '#6b4735';
+                ctx.fillRect(b.x + 14, b.y - 14, 16, 6);
+                ctx.fillStyle = '#f2cb72';
+                ctx.fillRect(b.x + 21, b.y - 22, 2, 8);
+                ctx.fillRect(b.x + 19, b.y - 20, 6, 2);
+            }
+
+            if (b.type === 'smithy' || b.type === 'tavern') {
+                const cx = b.x + b.w - 14;
+                ctx.fillStyle = '#5c5552';
+                ctx.fillRect(cx, b.y - 4, 8, 12);
+                const smokeY = (Math.floor(animationTick * 6) % 14);
+                ctx.fillStyle = 'rgba(220,220,220,0.45)';
+                ctx.fillRect(cx + 2, b.y - 8 - smokeY, 4, 4);
+                ctx.fillRect(cx + 4, b.y - 14 - smokeY, 3, 3);
+                // Vylepšená výheň v kovárně
+                if (b.type === 'smithy' && tech.smithy.level >= 1) {
+                    ctx.fillStyle = '#ff6b2b';
+                    ctx.fillRect(b.x + 14, b.y + 34, 6, 4);
+                }
+            }
+
+            ctx.fillStyle = '#472a18';
+            ctx.fillRect(b.doorX, b.doorY, 10, 16);
+            ctx.fillStyle = '#d4a44d';
+            ctx.fillRect(b.doorX + 7, b.doorY + 8, 2, 2);
+
+            if (b.type === 'tavern') {
+                ctx.fillStyle = '#3a2618';
+                ctx.fillRect(b.doorX - 10, b.y + 22, 8, 2);
+                ctx.fillStyle = '#f2cb72';
+                ctx.fillRect(b.doorX - 10, b.y + 24, 6, 6);
+            }
+
+            const lit = nightAmt > 0.2;
+            b.windows.forEach(w => {
+                ctx.fillStyle = '#3d2817';
+                ctx.fillRect(w.x - 1, w.y - 1, 8, 8);
+                ctx.fillStyle = lit ? '#ffcf66' : '#6c8ea8';
+                ctx.fillRect(w.x, w.y, 6, 6);
+                ctx.fillStyle = '#3d2817';
+                ctx.fillRect(w.x + 2, w.y, 1, 6);
+                ctx.fillRect(w.x, w.y + 2, 6, 1);
+            });
+        }
+
+        function drawTree(t) {
+            const x = t.x, y = t.y, s = t.s;
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.fillRect(x - 10 * s, y + 6 * s, 20 * s, 6 * s);
+            ctx.fillStyle = '#5c3c24';
+            ctx.fillRect(x - 3 * s, y - 4 * s, 6 * s, 12 * s);
+            ctx.fillStyle = '#2d5928';
+            ctx.fillRect(x - 12 * s, y - 16 * s, 24 * s, 14 * s);
+            ctx.fillStyle = '#3d7536';
+            ctx.fillRect(x - 9 * s, y - 22 * s, 18 * s, 14 * s);
+            ctx.fillStyle = '#539449';
+            ctx.fillRect(x - 5 * s, y - 20 * s, 8 * s, 6 * s);
+        }
+
+        function drawBush(b) {
+            ctx.fillStyle = '#32632b';
+            ctx.fillRect(b.x, b.y, 10, 6);
+            ctx.fillStyle = '#47823d';
+            ctx.fillRect(b.x + 2, b.y - 2, 6, 5);
+        }
+
+        function drawLantern(l, nightAmt) {
+            ctx.fillStyle = '#382618';
+            ctx.fillRect(l.x, l.y - 12, 2, 12);
+            ctx.fillStyle = nightAmt > 0.15 ? '#ffe07a' : '#8f7d60';
+            ctx.fillRect(l.x - 1, l.y - 14, 4, 4);
+        }
+
+        function drawSpriteToContext(targetCtx, v, x, y, scale = 1, isWalking = false, facing = 1) {
+            const bob = isWalking ? Math.abs(Math.sin(v.walkFrame)) * 2 : 0;
+            const legOffset = isWalking ? Math.sin(v.walkFrame) * 2 : 0;
+
+            targetCtx.save();
+            targetCtx.translate(Math.round(x), Math.round(y - bob * scale));
+            targetCtx.scale(facing * scale, scale);
+
+            targetCtx.fillStyle = 'rgba(0,0,0,0.28)';
+            targetCtx.fillRect(-5, 2, 10, 3);
+            targetCtx.fillStyle = '#2b1f17';
+            targetCtx.fillRect(-3 + legOffset * 0.5, -2, 2, 4);
+            targetCtx.fillRect(1 - legOffset * 0.5, -2, 2, 4);
+            targetCtx.fillStyle = v.colors.cloak;
+            targetCtx.fillRect(-4, -9, 8, 8);
+            targetCtx.fillStyle = v.colors.tunic;
+            targetCtx.fillRect(-2, -9, 4, 7);
+            targetCtx.fillStyle = v.colors.skin;
+            targetCtx.fillRect(-3, -15, 6, 6);
+            targetCtx.fillStyle = '#1f1610';
+            targetCtx.fillRect(0, -13, 1, 1);
+            targetCtx.fillRect(2, -13, 1, 1);
+
+            targetCtx.fillStyle = v.colors.hat;
+            if (v.hatStyle === 'straw') {
+                targetCtx.fillRect(-6, -16, 12, 2);
+                targetCtx.fillRect(-3, -18, 6, 2);
+            } else if (v.hatStyle === 'wimple') {
+                targetCtx.fillRect(-4, -17, 8, 3);
+                targetCtx.fillRect(-4, -15, 2, 5);
+            } else if (v.hatStyle === 'hood') {
+                targetCtx.fillRect(-4, -17, 8, 4);
+                targetCtx.fillRect(-4, -13, 2, 5);
+            } else if (v.hatStyle === 'bandana') {
+                targetCtx.fillRect(-3, -16, 6, 2);
+            } else {
+                targetCtx.fillRect(-4, -17, 8, 3);
+                targetCtx.fillStyle = '#f2cb72';
+                targetCtx.fillRect(1, -17, 2, 2);
+            }
+            targetCtx.restore();
+        }
+
+        function drawVillager(v) {
+            const isWalking = Math.hypot(v.targetX - v.x, v.targetY - v.y) > 2;
+            if (v.id === selectedVillagerId) {
+                ctx.strokeStyle = '#f2cb72';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.ellipse(v.x, v.y + 2, 8, 4, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            drawSpriteToContext(ctx, v, v.x, v.y, 1, isWalking, v.facing);
+
+            if (v.bubbleIcon) {
+                const bx = Math.round(v.x), by = Math.round(v.y - 28);
+                ctx.fillStyle = '#f7ebd2';
+                ctx.fillRect(bx - 7, by - 7, 14, 13);
+                ctx.strokeStyle = '#4a321e';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(bx - 7, by - 7, 14, 13);
+                ctx.font = '9px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(v.bubbleIcon, bx, by);
+            }
+        }
+
+        function drawNightOverlay(nightAmt) {
+            if (nightAmt <= 0.01) return;
+            ctx.save();
+            ctx.fillStyle = `rgba(16, 22, 48, ${nightAmt})`;
+            ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+            ctx.globalCompositeOperation = 'lighter';
+            lanterns.forEach(l => {
+                const grad = ctx.createRadialGradient(l.x, l.y - 10, 2, l.x, l.y - 10, 34);
+                grad.addColorStop(0, `rgba(255, 196, 92, ${0.42 * nightAmt})`);
+                grad.addColorStop(1, 'rgba(255, 160, 50, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(l.x, l.y - 10, 34, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            if (nightAmt > 0.25) {
+                buildings.forEach(b => {
+                    b.windows.forEach(w => {
+                        const grad = ctx.createRadialGradient(w.x + 3, w.y + 3, 1, w.x + 3, w.y + 3, 18);
+                        grad.addColorStop(0, `rgba(255, 190, 80, ${0.32 * nightAmt})`);
+                        grad.addColorStop(1, 'rgba(255, 150, 40, 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(w.x + 3, w.y + 3, 18, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                });
+            }
+            ctx.restore();
+        }
+
+        function render() {
+            const nightAmt = getNightAmount();
+            ctx.clearRect(0, 0, WORLD_W, WORLD_H);
+            drawGround();
+
+            const drawables = [];
+            buildings.forEach(b => drawables.push({ y: b.y + b.h, draw: () => drawBuilding(b, nightAmt) }));
+            drawables.push({ y: 158, draw: drawWell });
+            trees.forEach(t => drawables.push({ y: t.y + 8, draw: () => drawTree(t) }));
+            bushes.forEach(b => drawables.push({ y: b.y + 6, draw: () => drawBush(b) }));
+            lanterns.forEach(l => drawables.push({ y: l.y, draw: () => drawLantern(l, nightAmt) }));
+            villagers.forEach(v => drawables.push({ y: v.y + 2, draw: () => drawVillager(v) }));
+
+            drawables.sort((a, b) => a.y - b.y);
+            drawables.forEach(item => item.draw());
+            drawNightOverlay(nightAmt);
+        }
+
+        // ============================================================
+        // 8. UI & OVLÁDÁNÍ
+        // ============================================================
+        function getCanvasCoords(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: (clientX - rect.left) * (WORLD_W / rect.width),
+                y: (clientY - rect.top) * (WORLD_H / rect.height)
+            };
+        }
+
+        function findVillagerAt(x, y) {
+            let best = null, bestDist = 18;
+            villagers.forEach(v => {
+                const d = Math.hypot(v.x - x, (v.y - 8) - y);
+                if (d < bestDist) { bestDist = d; best = v; }
+            });
+            return best;
+        }
+
+        function findBuildingAt(x, y) {
+            return buildings.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+        }
+
+        canvas.addEventListener('click', (e) => {
+            const pos = getCanvasCoords(e.clientX, e.clientY);
+            const v = findVillagerAt(pos.x, pos.y);
+            if (v) {
+                selectedVillagerId = v.id;
+                playSound('click');
+                switchTab('character');
+                updateCharacterPanel();
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const pos = getCanvasCoords(e.clientX, e.clientY);
+            const tooltip = document.getElementById('hover-tooltip');
+            const v = findVillagerAt(pos.x, pos.y);
+            const b = !v ? findBuildingAt(pos.x, pos.y) : null;
+            if (v || b) {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                tooltip.textContent = v ? `${v.name} (${v.role})` : b.name;
+                tooltip.style.left = `${Math.min(e.clientX - rect.left + 12, rect.width - 170)}px`;
+                tooltip.style.top = `${Math.max(e.clientY - rect.top - 26, 4)}px`;
+                tooltip.classList.remove('hidden');
+            } else {
+                tooltip.classList.add('hidden');
+            }
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            document.getElementById('hover-tooltip').classList.add('hidden');
+        });
+
+        function switchTab(tab) {
+            activeTab = tab;
+            ['character', 'tech', 'chronicle'].forEach(key => {
+                document.getElementById(`tab-${key}`).classList.toggle('active', key === tab);
+                document.getElementById(`panel-${key}`).classList.toggle('hidden', key !== tab);
+            });
+            if (tab === 'chronicle') {
+                unreadChronicle = 0;
+                document.getElementById('chronicle-badge').classList.add('hidden');
+                renderChronicle();
+            } else if (tab === 'tech') {
+                renderTechPanel();
+            } else {
+                updateCharacterPanel();
+            }
+        }
+
+        function updateCharacterPanel() {
+            const v = villagers.find(x => x.id === selectedVillagerId);
+            const noSel = document.getElementById('no-selection');
+            const detail = document.getElementById('character-detail');
+            if (!v) {
+                noSel.classList.remove('hidden');
+                detail.classList.add('hidden');
+                detail.classList.remove('flex');
+                return;
+            }
+            noSel.classList.add('hidden');
+            detail.classList.remove('hidden');
+            detail.classList.add('flex');
+
+            pCtx.clearRect(0, 0, 48, 48);
+            pCtx.imageSmoothingEnabled = false;
+            drawSpriteToContext(pCtx, v, 24, 42, 2.2, false, 1);
+
+            document.getElementById('char-name').textContent = v.name;
+            document.getElementById('char-role').textContent = v.role;
+            document.getElementById('char-trait').textContent = v.trait;
+            document.getElementById('char-activity').textContent = v.activity;
+            document.getElementById('char-thought').textContent = v.thought;
+
+            let nearest = locations.well, bestD = Infinity;
+            Object.values(locations).forEach(loc => {
+                const d = Math.hypot(v.x - loc.x, v.y - loc.y);
+                if (d < bestD) { bestD = d; nearest = loc; }
+            });
+            document.getElementById('char-location').textContent = nearest.name;
+
+            const mood = Math.round(v.mood), energy = Math.round(v.energy), hunger = Math.round(v.hunger);
+            document.getElementById('char-mood-val').textContent = `${mood}%`;
+            document.getElementById('char-mood-bar').style.width = `${mood}%`;
+            document.getElementById('char-energy-val').textContent = `${energy}%`;
+            document.getElementById('char-energy-bar').style.width = `${energy}%`;
+            document.getElementById('char-hunger-val').textContent = `${hunger}%`;
+            document.getElementById('char-hunger-bar').style.width = `${hunger}%`;
+
+            // Naučené váhy akcí
+            const wContainer = document.getElementById('char-weights');
+            wContainer.innerHTML = '';
+            Object.entries(ACTION_LABELS).forEach(([key, label]) => {
+                const val = v.weights[key] ?? 1.0;
+                const pct = clamp(Math.round((val / 2.2) * 100), 10, 100);
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 text-[11px]';
+                row.innerHTML = `
+                    <span class="text-[#3d2817] truncate flex-1">${label}</span>
+                    <div class="w-20 h-1.5 bg-[#bfa87e] rounded-full overflow-hidden shrink-0">
+                        <div class="h-full bg-[#7a4f24] transition-all duration-300" style="width:${pct}%"></div>
+                    </div>
+                    <span class="font-pixel text-[10px] w-7 text-right text-[#4d331d]">${val.toFixed(1)}</span>
+                `;
+                wContainer.appendChild(row);
+            });
+
+            // Vztahy
+            const relContainer = document.getElementById('char-relations');
+            relContainer.innerHTML = '';
+            villagers
+                .filter(other => other.id !== v.id)
+                .sort((a, b) => v.relations[b.id] - v.relations[a.id])
+                .forEach(other => {
+                    const val = Math.round(v.relations[other.id]);
+                    const pct = Math.round((val + 100) / 2);
+                    const color = val >= 30 ? '#2f7d32' : val >= 0 ? '#a67c2e' : '#a83226';
+                    const sign = val > 0 ? `+${val}` : `${val}`;
+
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 text-xs bg-[#e3d2ae]/70 border border-[#b89f72] rounded px-2 py-1';
+                    row.innerHTML = `
+                        <button class="text-left font-semibold text-[#2b1a0e] hover:underline truncate flex-1" data-pick="${other.id}">
+                            ${other.shortName} <span class="font-normal text-[10px] text-[#66492c]">(${other.role})</span>
+                        </button>
+                        <div class="w-16 h-2 bg-[#c2ab82] rounded-full overflow-hidden shrink-0">
+                            <div style="width:${pct}%; background-color:${color}" class="h-full transition-all duration-300"></div>
+                        </div>
+                        <span class="font-pixel text-[10px] w-8 text-right shrink-0" style="color:${color}">${sign}</span>
+                    `;
+                    row.querySelector('button').addEventListener('click', () => {
+                        selectedVillagerId = other.id;
+                        playSound('click');
+                        updateCharacterPanel();
+                    });
+                    relContainer.appendChild(row);
+                });
+        }
+
+        function renderTechPanel() {
+            const container = document.getElementById('tech-list');
+            container.innerHTML = '';
+            Object.entries(TECH_DEFS).forEach(([key, def]) => {
+                const state = tech[key];
+                const isMax = state.level >= def.levels.length;
+                const next = !isMax ? def.levels[state.level] : null;
+                const pct = isMax ? 100 : clamp(Math.round((state.xp / next.req) * 100), 0, 100);
+
+                const card = document.createElement('div');
+                card.className = 'bg-[#e3d2ae]/85 border border-[#9c7f52] rounded-lg p-2.5 flex flex-col gap-1.5';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="font-title font-bold text-sm text-[#2b1a0e]">${def.icon} ${def.name}</span>
+                        <span class="font-pixel text-[10px] bg-[#5c3d28] text-[#f5e7c8] px-1.5 py-0.5 rounded">Úroveň ${state.level}/3</span>
+                    </div>
+                    <div class="text-xs text-[#4d351e]">
+                        ${isMax
+                            ? '✅ <b>Všechny objevy dokončeny!</b> Obor dosáhl vrcholu.'
+                            : `Další objev: <b>${next.name}</b> — ${next.desc}`}
+                    </div>
+                    <div class="w-full h-2.5 bg-[#bfa87e] rounded-full overflow-hidden border border-[#8c6f46]">
+                        <div class="h-full transition-all duration-300" style="width:${pct}%; background-color:${def.color}"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] font-pixel text-[#5e4328]">
+                        <span>${isMax ? 'HOTOVO' : `${Math.floor(state.xp)} / ${next.req} XP`}</span>
+                        <span>${pct}%</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderChronicle() {
+            const list = document.getElementById('chronicle-list');
+            list.innerHTML = '';
+            const styleMap = {
+                info:   'bg-[#e3d2ae] border-[#a6895e] text-[#3b2817]',
+                good:   'bg-[#d2e0c5] border-[#5d824b] text-[#223819]',
+                bad:    'bg-[#e6c5bd] border-[#964336] text-[#4a1810]',
+                gossip: 'bg-[#e8d5ab] border-[#9c7838] text-[#422e0f]',
+                player: 'bg-[#d8d0e3] border-[#6d598a] text-[#2c203d]',
+                tech:   'bg-[#f2e2aa] border-[#b08328] text-[#3b2606] font-semibold'
+            };
+            chronicleEntries.forEach(entry => {
+                const el = document.createElement('div');
+                el.className = `rounded-md border p-2 text-xs leading-snug ${styleMap[entry.type] || styleMap.info}`;
+                el.innerHTML = `
+                    <div class="font-pixel text-[10px] opacity-70 mb-0.5">Den ${entry.day} · ${entry.time}</div>
+                    <div>${entry.text}</div>
+                `;
+                list.appendChild(el);
+            });
+        }
+
+        function updateAllUI() {
+            updateCharacterPanel();
+            renderTechPanel();
+            renderChronicle();
+        }
+
+        // Akce kronikáře
+        document.getElementById('act-praise').addEventListener('click', () => {
+            const v = villagers.find(x => x.id === selectedVillagerId);
+            if (!v) return;
+            v.mood = clamp(v.mood + 14, 0, 100);
+            reinforceWeight(v, v.currentAction, 0.08);
+            setBubble(v, '✨', 2.8);
+            v.thought = '„Pochvala od kronikáře vždy potěší!“';
+            playSound('good');
+            addChronicle(`Kronikář pochválil ${v.name}. Jeho chuť k činnosti „${ACTION_LABELS[v.currentAction]}“ vzrostla.`, 'player');
+            showToast(`${v.shortName} má lepší náladu!`);
+            updateCharacterPanel();
+        });
+
+        document.getElementById('act-gossip').addEventListener('click', () => {
+            const v = villagers.find(x => x.id === selectedVillagerId);
+            if (!v) return;
+            const other = pickRandom(villagers.filter(x => x.id !== v.id));
+            const delta = Math.random() < 0.55 ? 10 : -8;
+            v.relations[other.id] = clamp(v.relations[other.id] + delta, -100, 100);
+            setBubble(v, '🗣️', 2.8);
+            if (delta > 0) {
+                v.thought = `„Že by byl ${other.shortName} vážně tak šikovný?“`;
+                addChronicle(`Kronikář pošeptal ${v.shortName} pochvalný drb o ${other.shortName} (+${delta} vztah).`, 'gossip');
+                playSound('good');
+            } else {
+                v.thought = `„To bych od ${other.shortName} nečekal/a!“`;
+                addChronicle(`Kronikář roznáší drb: ${v.shortName} teď pochybuje o ${other.shortName} (${delta} vztah).`, 'bad');
+                playSound('bad');
+            }
+            showToast(`Drb o ${other.shortName} zapůsobil!`);
+            updateCharacterPanel();
+        });
+
+        document.getElementById('act-quarrel').addEventListener('click', () => {
+            const v = villagers.find(x => x.id === selectedVillagerId);
+            if (!v) return;
+            const other = pickRandom(villagers.filter(x => x.id !== v.id));
+            const loss = 15 + Math.floor(Math.random() * 10);
+            v.relations[other.id] = clamp(v.relations[other.id] - loss, -100, 100);
+            other.relations[v.id] = clamp(other.relations[v.id] - Math.floor(loss * 0.8), -100, 100);
+            v.mood = clamp(v.mood - 10, 0, 100);
+            setBubble(v, '⚡', 3.0);
+            setBubble(other, '❗', 3.0);
+            playSound('bad');
+            addChronicle(`Kronikář zasel svár mezi ${v.shortName} a ${other.shortName} (−${loss} vztah).`, 'bad');
+            showToast(`Mezi ${v.shortName} a ${other.shortName} to jiskří!`);
+            updateCharacterPanel();
+        });
+
+        // Záložky
+        document.getElementById('tab-character').addEventListener('click', () => { playSound('click'); switchTab('character'); });
+        document.getElementById('tab-tech').addEventListener('click', () => { playSound('click'); switchTab('tech'); });
+        document.getElementById('tab-chronicle').addEventListener('click', () => { playSound('click'); switchTab('chronicle'); });
+
+        // Rychlost času
+        document.querySelectorAll('.speed-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                gameSpeed = Number(btn.dataset.speed);
+                document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                playSound('click');
+            });
+        });
+
+        // Zvuk
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playSound('click');
+        });
+
+        // Reset modal
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            document.getElementById('reset-modal').classList.remove('hidden');
+            playSound('click');
+        });
+        document.getElementById('reset-cancel').addEventListener('click', () => {
+            document.getElementById('reset-modal').classList.add('hidden');
+        });
+        document.getElementById('reset-confirm').addEventListener('click', () => {
+            document.getElementById('reset-modal').classList.add('hidden');
+            resetGame();
+            playSound('click');
+        });
+
+        // ============================================================
+        // 9. HLAVNÍ SMYČKA
+        // ============================================================
+        function gameLoop(now) {
+            const dt = Math.min((now - lastFrameTime) / 1000, 0.1);
+            lastFrameTime = now;
+            animationTick += dt;
+
+            updateSimulation(dt);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = () => {
+            const loaded = loadGame();
+            if (!loaded) {
+                addChronicle('Kronika byla otevřena. Ranní slunce osvěcuje českou vísku a 7 jejích obyvatel.', 'info');
+                addChronicle('Sládek Matěj už prohlíží chmelnici u krčmy a kovář Ondřej rozdělává oheň.', 'gossip');
+            } else {
+                showToast('Načten uložený postup vesnice.');
+            }
+            updateAllUI();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    })();
+    </script>
 </body>
 </html>
